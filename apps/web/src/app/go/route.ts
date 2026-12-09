@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const placement = (req.nextUrl.searchParams.get("p") || "unknown").replace(/[^a-z0-9-]/gi, "").slice(0, 40) || "unknown";
   const from = (req.nextUrl.searchParams.get("from") || "").slice(0, 200);
-  const destination = buildReferralUrl({ placement, page: from });
+  const destination = buildReferralUrl();
 
   const click = {
     placement,

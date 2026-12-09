@@ -2,6 +2,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { SplitInner } from "@/components/ui/split-cta";
 import { REFERRAL_CODE, type Placement } from "@/lib/referral";
 import { cn } from "@/lib/utils";
+import { CopyCode } from "./copy-code";
 import { ReferralLink } from "./referral-link";
 
 export function ReferralButton({
@@ -36,7 +37,7 @@ export function ReferralCodeHint({ className }: { className?: string }) {
   return (
     <p className={cn("text-sm text-sub", className)}>
       Use referral code{" "}
-      <code className="bg-paper px-1.5 py-0.5 font-mono text-ink">{REFERRAL_CODE}</code> at signup.
+      <CopyCode code={REFERRAL_CODE} /> at signup.
     </p>
   );
 }

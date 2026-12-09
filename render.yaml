@@ -48,8 +48,6 @@ services:
         sync: false
       - key: NEXT_PUBLIC_VEST_REFERRAL_PARAM
         sync: false
-      - key: NEXT_PUBLIC_REFERRAL_APPEND_UTM
-        sync: false
       - key: NEXT_PUBLIC_CONTACT_EMAIL
         sync: false
       - key: NEXT_PUBLIC_TWITTER_HANDLE
