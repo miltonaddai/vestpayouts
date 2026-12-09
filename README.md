@@ -175,6 +175,17 @@ yarn db:types
 
 Lists revalidate about hourly. Individual payout pages revalidate about daily. `POST /api/revalidate` with `Authorization: Bearer $REVALIDATE_SECRET` expires the cache immediately. In Search Console, submit `https://vestpayouts.com/sitemap.xml`.
 
+## Deploy the website (Render)
+
+`render.yaml` at the repository root describes the website as a Node web service. It builds from the root, so Yarn installs the whole workspace, and it starts with `yarn workspace @vestpayouts/web next start -p $PORT` so Next.js listens on the port Render assigns. Commits that touch only the API or migrations don't trigger a build.
+
+1. In Render, choose **New → Blueprint** and pick this repository. Render reads `render.yaml`.
+2. Fill in the environment variables it asks for. They're the same as the Netlify list above, with the same warning about secrets. `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing them.
+3. Add the custom domain under **Settings → Custom Domains**.
+4. Point `REVALIDATE_URL` at the Render site origin, both on the Railway API and in the GitHub Actions secrets, so ingest can expire cached pages.
+
+The free plan sleeps after about 15 minutes without traffic, and the next visit waits while it wakes. Switch the service to a paid instance to keep it always on.
+
 ## Deploy the API (Railway, Fly, Render)
 
 The root `Dockerfile` is the API image. Build it from the repository root:

@@ -1,0 +1,58 @@
+# Render Blueprint for the website (apps/web). The API stays on Railway.
+#
+# The service builds from the repository root because Yarn 1 installs the whole
+# workspace there, which is how @vestpayouts/shared resolves. Render assigns the
+# port in $PORT; the start command passes it to Next.js, so the package's own
+# `start` script keeps its local port 4317.
+services:
+  - type: web
+    runtime: node
+    name: vestpayouts-web
+    plan: free
+    buildCommand: yarn install --frozen-lockfile && yarn workspace @vestpayouts/web build
+    startCommand: yarn workspace @vestpayouts/web next start -p $PORT
+    healthCheckPath: /
+    # Rebuild only when the website or what it depends on changes.
+    buildFilter:
+      paths:
+        - apps/web/**
+        - packages/shared/**
+        - package.json
+        - yarn.lock
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Production origin, no trailing slash, e.g. https://vestpayouts.com
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      # Hosted Supabase project. Without these the site shows sample data.
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      # The Railway API's public origin.
+      - key: BACKEND_URL
+        sync: false
+      # Same values as on the Railway API.
+      - key: CLICK_LOG_SECRET
+        sync: false
+      - key: REVALIDATE_SECRET
+        sync: false
+      # Optional.
+      - key: NEXT_PUBLIC_VEST_REFERRAL_URL
+        sync: false
+      - key: NEXT_PUBLIC_VEST_REFERRAL_CODE
+        sync: false
+      - key: NEXT_PUBLIC_VEST_REFERRAL_PARAM
+        sync: false
+      - key: NEXT_PUBLIC_REFERRAL_APPEND_UTM
+        sync: false
+      - key: NEXT_PUBLIC_CONTACT_EMAIL
+        sync: false
+      - key: NEXT_PUBLIC_TWITTER_HANDLE
+        sync: false
+      - key: NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+        sync: false
