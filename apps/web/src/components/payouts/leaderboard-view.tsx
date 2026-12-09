@@ -90,6 +90,7 @@ export async function LeaderboardView({ period }: { period: Period }) {
           <LeaderboardTable
             rows={rows}
             caption={`Top Vest payout recipients, ${PERIOD_LABEL[period].toLowerCase()}`}
+            periodTotal={window.amount}
           />
         )}
 

@@ -5,11 +5,12 @@ import { Trophy } from "lucide-react";
 import { SocialLinks } from "@/components/social/social-links";
 import { VerifiedMark } from "@/components/social/verified-mark";
 import { ClaimDialog } from "@/components/wallet/claim-wallet";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ArrowIcon } from "@/components/ui/split-cta";
 import { formatDate, formatInt, formatUsd, shortAddress } from "@/lib/format";
 import { pageBounds } from "@/lib/paging";
+import { TimeAgo } from "./time-ago";
 import type { LeaderboardRow } from "@/lib/payouts/types";
 import { cn } from "@/lib/utils";
 
@@ -74,8 +75,21 @@ function TraderName({ row, chars = 6 }: { row: LeaderboardRow & { wallet: string
   );
 }
 
+/** Share of everything paid in the period, e.g. "3.4%". */
+function formatShare(share: number) {
+  if (share <= 0) return "0%";
+  if (share < 0.001) return "<0.1%";
+  return `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
+}
+
+const avg = (r: LeaderboardRow) => (r.count ? r.total / r.count : 0);
+
+function LastPaid({ ms }: { ms: number }) {
+  return <TimeAgo ms={ms} initial={formatDate(ms)} />;
+}
+
 /** Phones: one card per trader instead of a sideways-scrolling table. */
-function MobileRow({ r, i, j, total, onClaim }: { r: LeaderboardRow; i: number; j: number; total: number; onClaim: (wallet: string) => void }) {
+function MobileRow({ r, i, j, total, periodTotal, onClaim }: { r: LeaderboardRow; i: number; j: number; total: number; periodTotal: number; onClaim: (wallet: string) => void }) {
   return (
     <li className={cn("reveal-row px-4 py-3.5", rowTone(i, total))} style={{ "--i": j } as React.CSSProperties}>
       <div className="flex items-start gap-3">
@@ -89,9 +103,32 @@ function MobileRow({ r, i, j, total, onClaim }: { r: LeaderboardRow; i: number; 
             </div>
             <span className="shrink-0 font-mono text-[15px] font-medium text-green">{formatUsd(r.total)}</span>
           </div>
-          <p className="mt-1 font-mono text-[12px] text-sub">
-            {formatInt(r.count)} payout{r.count === 1 ? "" : "s"} · Largest {formatUsd(r.largest)} · {formatDate(r.lastPaidAt)}
-          </p>
+          <dl className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 font-mono text-[12px] text-sub">
+            <div className="flex gap-1.5">
+              <dt>Payouts</dt>
+              <dd className="text-ink">{formatInt(r.count)}</dd>
+            </div>
+            <div className="flex gap-1.5">
+              <dt>Avg</dt>
+              <dd className="text-ink">{formatUsd(avg(r))}</dd>
+            </div>
+            <div className="flex gap-1.5">
+              <dt>Largest</dt>
+              <dd className="text-ink">{formatUsd(r.largest)}</dd>
+            </div>
+            <div className="flex gap-1.5">
+              <dt>Paid</dt>
+              <dd className="text-ink">
+                <LastPaid ms={r.lastPaidAt} />
+              </dd>
+            </div>
+            {periodTotal > 0 && (
+              <div className="flex gap-1.5">
+                <dt>Share of all paid</dt>
+                <dd className="text-ink">{formatShare(r.total / periodTotal)}</dd>
+              </div>
+            )}
+          </dl>
           {r.wallet && (r.claimed ? r.socials && Object.values(r.socials).some(Boolean) : true) && (
             <div className="mt-2">
               <TraderSocials wallet={r.wallet} row={r} onClaim={onClaim} />
@@ -103,13 +140,30 @@ function MobileRow({ r, i, j, total, onClaim }: { r: LeaderboardRow; i: number; 
   );
 }
 
+/** Height of the sticky site header, so the table's header row can pin right under it. */
+function useHeaderHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    const header = document.querySelector("body > header");
+    if (!header) return;
+    const ro = new ResizeObserver(() => setHeight(header.getBoundingClientRect().height));
+    ro.observe(header);
+    return () => ro.disconnect();
+  }, []);
+  return height;
+}
+
+const TH = "sticky top-[var(--sticky-top)] z-10 border-b border-line bg-paper px-4 py-3 font-medium";
+
 /** The ranked table, paged client-side over rows the server already loaded (up to 500). */
-export function LeaderboardTable({ rows, caption }: { rows: LeaderboardRow[]; caption: string }) {
+export function LeaderboardTable({ rows, caption, periodTotal }: { rows: LeaderboardRow[]; caption: string; periodTotal: number }) {
   const [requested, setPage] = useState(1);
   const [claimFor, setClaimFor] = useState<string | null>(null);
   const topRef = useRef<HTMLDivElement>(null);
+  const headerHeight = useHeaderHeight();
   const { page, pages, start, end } = pageBounds(rows.length, requested, PAGE_SIZE);
   const visible = rows.slice(start, end);
+  const leader = rows[0]?.total || 1;
 
   const goTo = (p: number) => {
     setPage(p);
@@ -117,33 +171,47 @@ export function LeaderboardTable({ rows, caption }: { rows: LeaderboardRow[]; ca
   };
 
   return (
-    <div ref={topRef} className="scroll-mt-20">
+    <div
+      ref={topRef}
+      style={{ "--sticky-top": `${headerHeight}px`, scrollMarginTop: headerHeight + 8 } as React.CSSProperties}
+    >
       <ol aria-label={caption} className="divide-y divide-line border border-t-0 border-line bg-background md:hidden">
         {visible.map((r, j) => (
-          <MobileRow key={r.key} r={r} i={start + j} j={j} total={rows.length} onClaim={setClaimFor} />
+          <MobileRow key={r.key} r={r} i={start + j} j={j} total={rows.length} periodTotal={periodTotal} onClaim={setClaimFor} />
         ))}
       </ol>
 
-      <div className="hidden min-w-0 max-w-full overflow-x-auto border border-t-0 border-line bg-background md:block">
-        <table className="w-full text-left text-sm">
+      {/* No overflow wrapper: it would stop the header row from sticking. Columns drop out by width instead. */}
+      <div className="hidden border border-t-0 border-line bg-background md:block">
+        <table className="w-full border-separate border-spacing-0 text-left text-sm">
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-b border-line bg-paper font-mono text-[12px] tracking-[0.04em] text-sub uppercase">
+          <thead className="font-mono text-[12px] tracking-[0.04em] text-sub uppercase">
             <tr>
-              <th className="px-4 py-3 font-medium">#</th>
-              <th className="px-4 py-3 font-medium">Trader</th>
-              <th className="px-4 py-3 text-right font-medium">Total received</th>
-              <th className="px-4 py-3 text-right font-medium">Payouts</th>
-              <th className="hidden px-4 py-3 text-right font-medium lg:table-cell">Largest</th>
-              <th className="px-4 py-3 text-right font-medium">Last paid</th>
+              <th scope="col" className={cn(TH, "w-14")}>#</th>
+              <th scope="col" className={TH}>Trader</th>
+              <th scope="col" className={cn(TH, "text-right")}>Total received</th>
+              {periodTotal > 0 && (
+                <th scope="col" className={cn(TH, "hidden w-40 xl:table-cell")}>Share</th>
+              )}
+              <th scope="col" className={cn(TH, "text-right")}>Payouts</th>
+              <th scope="col" className={cn(TH, "hidden text-right lg:table-cell")}>Avg payout</th>
+              <th scope="col" className={cn(TH, "hidden text-right lg:table-cell")}>Largest</th>
+              <th scope="col" className={cn(TH, "text-right")}>Last paid</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {visible.map((r, j) => {
               const i = start + j;
+              const share = periodTotal > 0 ? r.total / periodTotal : 0;
               return (
                 <tr
                   key={r.key}
-                  className={cn("reveal-row hover:bg-paper", rowTone(i, rows.length))}
+                  className={cn(
+                    "reveal-row hover:bg-paper [&>td]:border-b [&>td]:border-line last:[&>td]:border-b-0",
+                    rowTone(i, rows.length),
+                    // Separate borders: the heavier rule under the top 10 has to sit on the cells.
+                    i === TOP - 1 && rows.length > TOP && "[&>td]:border-b-2",
+                  )}
                   style={{ "--i": j } as React.CSSProperties}
                 >
                   <td className="px-4 py-3 whitespace-nowrap">
@@ -159,10 +227,23 @@ export function LeaderboardTable({ rows, caption }: { rows: LeaderboardRow[]; ca
                       <span className="text-ink">{r.label ?? "Unknown trader"}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-medium whitespace-nowrap text-green">{formatUsd(r.total, true)}</td>
+                  <td className="px-4 py-3 text-right font-mono font-medium whitespace-nowrap text-green">{formatUsd(r.total)}</td>
+                  {periodTotal > 0 && (
+                    <td className="hidden px-4 py-3 xl:table-cell">
+                      <div className="flex items-center gap-2.5" title={`${(share * 100).toFixed(2)}% of everything paid in this period`}>
+                        <span className="h-1.5 flex-1 bg-line" aria-hidden="true">
+                          <span className="block h-full bg-green/70" style={{ width: `${Math.max(2, (r.total / leader) * 100)}%` }} />
+                        </span>
+                        <span className="w-11 text-right font-mono text-[13px] text-ink">{formatShare(share)}</span>
+                      </div>
+                    </td>
+                  )}
                   <td className="px-4 py-3 text-right font-mono text-ink">{formatInt(r.count)}</td>
-                  <td className="hidden px-4 py-3 text-right font-mono text-ink lg:table-cell">{formatUsd(r.largest, true)}</td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap text-sub">{formatDate(r.lastPaidAt)}</td>
+                  <td className="hidden px-4 py-3 text-right font-mono whitespace-nowrap text-ink lg:table-cell">{formatUsd(avg(r))}</td>
+                  <td className="hidden px-4 py-3 text-right font-mono whitespace-nowrap text-ink lg:table-cell">{formatUsd(r.largest)}</td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap text-sub">
+                    <LastPaid ms={r.lastPaidAt} />
+                  </td>
                 </tr>
               );
             })}
