@@ -89,7 +89,7 @@ function LastPaid({ ms }: { ms: number }) {
 }
 
 /** Phones: one card per trader instead of a sideways-scrolling table. */
-function MobileRow({ r, i, j, total, periodTotal, onClaim }: { r: LeaderboardRow; i: number; j: number; total: number; periodTotal: number; onClaim: (wallet: string) => void }) {
+function MobileRow({ r, i, j, total, periodTotal, leader, onClaim }: { r: LeaderboardRow; i: number; j: number; total: number; periodTotal: number; leader: number; onClaim: (wallet: string) => void }) {
   return (
     <li className={cn("reveal-row px-4 py-3.5", rowTone(i, total))} style={{ "--i": j } as React.CSSProperties}>
       <div className="flex items-start gap-3">
@@ -103,34 +103,31 @@ function MobileRow({ r, i, j, total, periodTotal, onClaim }: { r: LeaderboardRow
             </div>
             <span className="shrink-0 font-mono text-[15px] font-medium text-green">{formatUsd(r.total)}</span>
           </div>
-          <dl className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 font-mono text-[12px] text-sub">
-            <div className="flex gap-1.5">
-              <dt>Payouts</dt>
-              <dd className="text-ink">{formatInt(r.count)}</dd>
+          {periodTotal > 0 && (
+            <div className="mt-2 flex items-center gap-2.5" title={`${((r.total / periodTotal) * 100).toFixed(2)}% of everything paid in this period`}>
+              <span className="h-1 flex-1 bg-line" aria-hidden="true">
+                <span className="block h-full bg-green/70" style={{ width: `${Math.max(2, (r.total / leader) * 100)}%` }} />
+              </span>
+              <span className="shrink-0 font-mono text-[11px] text-sub">
+                <span className="text-ink">{formatShare(r.total / periodTotal)}</span> of all paid
+              </span>
             </div>
-            <div className="flex gap-1.5">
-              <dt>Avg</dt>
-              <dd className="text-ink">{formatUsd(avg(r))}</dd>
-            </div>
-            <div className="flex gap-1.5">
-              <dt>Largest</dt>
-              <dd className="text-ink">{formatUsd(r.largest)}</dd>
-            </div>
-            <div className="flex gap-1.5">
-              <dt>Paid</dt>
-              <dd className="text-ink">
-                <LastPaid ms={r.lastPaidAt} />
-              </dd>
-            </div>
-            {periodTotal > 0 && (
-              <div className="flex gap-1.5">
-                <dt>Share of all paid</dt>
-                <dd className="text-ink">{formatShare(r.total / periodTotal)}</dd>
+          )}
+          <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2 min-[420px]:grid-cols-4">
+            {[
+              ["Payouts", formatInt(r.count)],
+              ["Avg payout", formatUsd(avg(r))],
+              ["Largest", formatUsd(r.largest)],
+              ["Last paid", <LastPaid key="t" ms={r.lastPaidAt} />],
+            ].map(([label, value]) => (
+              <div key={label as string} className="min-w-0">
+                <dt className="font-mono text-[10px] tracking-[0.06em] text-sub uppercase">{label}</dt>
+                <dd className="mt-0.5 truncate font-mono text-[13px] text-ink">{value}</dd>
               </div>
-            )}
+            ))}
           </dl>
           {r.wallet && (r.claimed ? r.socials && Object.values(r.socials).some(Boolean) : true) && (
-            <div className="mt-2">
+            <div className="mt-3">
               <TraderSocials wallet={r.wallet} row={r} onClaim={onClaim} />
             </div>
           )}
@@ -177,7 +174,7 @@ export function LeaderboardTable({ rows, caption, periodTotal }: { rows: Leaderb
     >
       <ol aria-label={caption} className="divide-y divide-line border border-t-0 border-line bg-background md:hidden">
         {visible.map((r, j) => (
-          <MobileRow key={r.key} r={r} i={start + j} j={j} total={rows.length} periodTotal={periodTotal} onClaim={setClaimFor} />
+          <MobileRow key={r.key} r={r} i={start + j} j={j} total={rows.length} periodTotal={periodTotal} leader={leader} onClaim={setClaimFor} />
         ))}
       </ol>
 
