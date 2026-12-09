@@ -21,7 +21,7 @@ import { postToX, uploadImageToX, xCredentials, XPostError } from "./x-client";
  *   X_ROUNDUPS=false            post the 30-minute roundups (default off: big payouts only)
  *   X_API_KEY / X_API_SECRET / X_ACCESS_TOKEN / X_ACCESS_SECRET
  *   X_ROUNDUP_MIN=50  X_BIG_MIN=5000  X_ROUNDUP_LAG_MIN=10  X_DAILY_POST_CAP=120
- *   X_LINK_ROUNDUPS=false  X_LINK_BIG=true  (posts with links cost more on X's API)
+ *   X_LINK_ROUNDUPS=false  X_LINK_BIG=false  (a post with a link costs ~13x more on X's API)
  *   X_BIG_IMAGES=true           attach the pixel-art heat tier card to big-payout posts
  */
 
@@ -48,7 +48,7 @@ export function socialConfig() {
     lagMs: num("X_ROUNDUP_LAG_MIN", 10) * 60_000,
     dailyCap: num("X_DAILY_POST_CAP", 120),
     linkRoundups: flag("X_LINK_ROUNDUPS", false),
-    linkBig: flag("X_LINK_BIG", true),
+    linkBig: flag("X_LINK_BIG", false),
     bigImages: flag("X_BIG_IMAGES", true),
     site: (process.env.NEXT_PUBLIC_SITE_URL || "https://vestpayouts.com").replace(/\/$/, ""),
   };
