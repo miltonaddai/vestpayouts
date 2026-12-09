@@ -89,7 +89,7 @@ function LastPaid({ ms }: { ms: number }) {
 }
 
 /** Phones: one card per trader instead of a sideways-scrolling table. */
-function MobileRow({ r, i, j, total, periodTotal, leader, onClaim }: { r: LeaderboardRow; i: number; j: number; total: number; periodTotal: number; leader: number; onClaim: (wallet: string) => void }) {
+function MobileRow({ r, i, j, total, periodTotal, onClaim }: { r: LeaderboardRow; i: number; j: number; total: number; periodTotal: number; onClaim: (wallet: string) => void }) {
   return (
     <li className={cn("reveal-row px-4 py-3.5", rowTone(i, total))} style={{ "--i": j } as React.CSSProperties}>
       <div className="flex items-start gap-3">
@@ -104,14 +104,9 @@ function MobileRow({ r, i, j, total, periodTotal, leader, onClaim }: { r: Leader
             <span className="shrink-0 font-mono text-[15px] font-medium text-green">{formatUsd(r.total)}</span>
           </div>
           {periodTotal > 0 && (
-            <div className="mt-2 flex items-center gap-2.5" title={`${((r.total / periodTotal) * 100).toFixed(2)}% of everything paid in this period`}>
-              <span className="h-1 flex-1 bg-line" aria-hidden="true">
-                <span className="block h-full bg-green/70" style={{ width: `${Math.max(2, (r.total / leader) * 100)}%` }} />
-              </span>
-              <span className="shrink-0 font-mono text-[11px] text-sub">
-                <span className="text-ink">{formatShare(r.total / periodTotal)}</span> of all paid
-              </span>
-            </div>
+            <p className="mt-1 font-mono text-[11px] text-sub" title={`${((r.total / periodTotal) * 100).toFixed(2)}% of everything paid in this period`}>
+              <span className="text-ink">{formatShare(r.total / periodTotal)}</span> of all paid
+            </p>
           )}
           <dl className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-2 min-[420px]:grid-cols-4">
             {[
@@ -160,7 +155,6 @@ export function LeaderboardTable({ rows, caption, periodTotal }: { rows: Leaderb
   const headerHeight = useHeaderHeight();
   const { page, pages, start, end } = pageBounds(rows.length, requested, PAGE_SIZE);
   const visible = rows.slice(start, end);
-  const leader = rows[0]?.total || 1;
 
   const goTo = (p: number) => {
     setPage(p);
@@ -174,7 +168,7 @@ export function LeaderboardTable({ rows, caption, periodTotal }: { rows: Leaderb
     >
       <ol aria-label={caption} className="divide-y divide-line border border-t-0 border-line bg-background md:hidden">
         {visible.map((r, j) => (
-          <MobileRow key={r.key} r={r} i={start + j} j={j} total={rows.length} periodTotal={periodTotal} leader={leader} onClaim={setClaimFor} />
+          <MobileRow key={r.key} r={r} i={start + j} j={j} total={rows.length} periodTotal={periodTotal} onClaim={setClaimFor} />
         ))}
       </ol>
 
@@ -188,7 +182,7 @@ export function LeaderboardTable({ rows, caption, periodTotal }: { rows: Leaderb
               <th scope="col" className={TH}>Trader</th>
               <th scope="col" className={cn(TH, "text-right")}>Total received</th>
               {periodTotal > 0 && (
-                <th scope="col" className={cn(TH, "hidden w-40 xl:table-cell")}>Share</th>
+                <th scope="col" className={cn(TH, "hidden text-right xl:table-cell")}>Share</th>
               )}
               <th scope="col" className={cn(TH, "text-right")}>Payouts</th>
               <th scope="col" className={cn(TH, "hidden text-right lg:table-cell")}>Avg payout</th>
@@ -226,13 +220,10 @@ export function LeaderboardTable({ rows, caption, periodTotal }: { rows: Leaderb
                   </td>
                   <td className="px-4 py-3 text-right font-mono font-medium whitespace-nowrap text-green">{formatUsd(r.total)}</td>
                   {periodTotal > 0 && (
-                    <td className="hidden px-4 py-3 xl:table-cell">
-                      <div className="flex items-center gap-2.5" title={`${(share * 100).toFixed(2)}% of everything paid in this period`}>
-                        <span className="h-1.5 flex-1 bg-line" aria-hidden="true">
-                          <span className="block h-full bg-green/70" style={{ width: `${Math.max(2, (r.total / leader) * 100)}%` }} />
-                        </span>
-                        <span className="w-11 text-right font-mono text-[13px] text-ink">{formatShare(share)}</span>
-                      </div>
+                    <td className="hidden px-4 py-3 text-right xl:table-cell">
+                      <span className="font-mono text-ink" title={`${(share * 100).toFixed(2)}% of everything paid in this period`}>
+                        {formatShare(share)}
+                      </span>
                     </td>
                   )}
                   <td className="px-4 py-3 text-right font-mono text-ink">{formatInt(r.count)}</td>
