@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BadgeCheck, Download, Loader2 } from "lucide-react";
 import { VerifiedMark } from "@/components/social/verified-mark";
+import { SocialIcon } from "@/components/social/social-links";
+import { cleanHandleInput, SOCIAL_NETWORKS, SOCIALS, type SocialNetwork } from "@vestpayouts/shared";
 import { ClaimDialog } from "@/components/wallet/claim-wallet";
 import { SplitInner } from "@/components/ui/split-cta";
 import type { RankResponse } from "@/app/api/rank/route";
@@ -15,6 +17,7 @@ import { absoluteUrl } from "@/lib/site";
 import { CARD_H, CARD_W, RankCard, tierFor } from "./rank-card";
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+const EMPTY_SOCIALS: Record<SocialNetwork, string> = { x: "", instagram: "", youtube: "", tiktok: "" };
 const LABEL = "font-mono text-[12px] tracking-[0.04em] text-sub uppercase";
 
 export function RankLookup({ empty }: { empty?: React.ReactNode }) {
@@ -25,7 +28,7 @@ export function RankLookup({ empty }: { empty?: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [name, setName] = useState("");
-  const [handle, setHandle] = useState("");
+  const [socials, setSocials] = useState<Record<SocialNetwork, string>>(EMPTY_SOCIALS);
   const [saving, setSaving] = useState(false);
   const [claimFor, setClaimFor] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -49,7 +52,12 @@ export function RankLookup({ empty }: { empty?: React.ReactNode }) {
       }
       setData(body);
       setName(body.label ?? "");
-      setHandle(body.xHandle ?? "");
+      // Verified owners get their saved profile; otherwise only an admin-set X handle, if any.
+      setSocials(
+        Object.fromEntries(
+          SOCIAL_NETWORKS.map((n) => [n, (body.claimed ? body.socials?.[n] : n === "x" ? body.xHandle : null)?.replace(/^@/, "") ?? ""]),
+        ) as Record<SocialNetwork, string>,
+      );
       // Shareable URL without a server round trip.
       window.history.replaceState(null, "", `/rank?wallet=${body.wallet}`);
       requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -143,7 +151,7 @@ export function RankLookup({ empty }: { empty?: React.ReactNode }) {
       {data && (
         <div ref={resultRef} className="mt-4 grid scroll-mt-28 gap-8 lg:grid-cols-[minmax(0,600px)_minmax(280px,360px)] lg:items-start">
           <ScaledCard key={data.wallet}>
-            <RankCard ref={cardRef} data={data} name={name} handle={handle} />
+            <RankCard ref={cardRef} data={data} name={name} socials={socials} />
           </ScaledCard>
 
           <div className="grid gap-4 border border-line p-5">
@@ -173,23 +181,33 @@ export function RankLookup({ empty }: { empty?: React.ReactNode }) {
               <span className={LABEL}>Name</span>
               <Input value={name} onChange={(e) => setName(e.target.value.slice(0, 28))} placeholder="Your name" maxLength={28} />
             </label>
-            <label className="grid gap-1.5">
-              <span className={LABEL}>X handle</span>
-              <span className="flex items-center border border-input bg-background focus-within:border-ring">
-                <span className="pl-2.5 font-mono text-sub" aria-hidden="true">
-                  @
+            {SOCIAL_NETWORKS.map((network) => (
+              <label key={network} className="grid gap-1.5">
+                <span className={`${LABEL} inline-flex items-center gap-1.5`}>
+                  <SocialIcon network={network} className="size-3.5" />
+                  {SOCIALS[network].name}
                 </span>
-                <Input
-                  value={handle}
-                  onChange={(e) => setHandle(e.target.value.replace(/[^A-Za-z0-9_]/g, "").slice(0, 15))}
-                  placeholder="handle"
-                  className="border-0 pl-1 font-mono focus-visible:ring-0"
-                  maxLength={15}
-                  aria-label="X handle without the @"
-                />
-              </span>
-            </label>
-            <p className="text-[13px] text-sub">Both are optional and only appear on your image. Nothing is saved.</p>
+                <span className="flex items-center border border-input bg-background focus-within:border-ring">
+                  <span className="pl-2.5 font-mono text-sub" aria-hidden="true">
+                    @
+                  </span>
+                  <Input
+                    value={socials[network]}
+                    onChange={(e) => setSocials((s) => ({ ...s, [network]: cleanHandleInput(network, e.target.value) }))}
+                    placeholder="handle"
+                    className="border-0 pl-1 font-mono focus-visible:ring-0"
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    aria-label={`${SOCIALS[network].name} handle without the @`}
+                  />
+                </span>
+              </label>
+            ))}
+            <p className="text-[13px] text-sub">
+              {data.claimed
+                ? "Filled in from your verified profile. Edits here only change your image."
+                : "All optional and only appear on your image. Nothing is saved."}
+            </p>
             <Button type="button" onClick={download} disabled={saving} className="h-11 rounded-none font-mono text-[13px] tracking-[0.06em] uppercase">
               {saving ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
               Download image

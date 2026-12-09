@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { listSocials, normalizeHandle, socialProfileUrl } from "../src/socials";
+import { cleanHandleInput, listSocials, normalizeHandle, socialProfileUrl } from "../src/socials";
 
 test("profile links open each network's profile page", () => {
   assert.equal(socialProfileUrl("x", "milton_"), "https://x.com/milton_");
@@ -31,4 +31,11 @@ test("listSocials keeps display order and skips blanks", () => {
     ],
   );
   assert.deepEqual(listSocials(null), []);
+});
+
+test("cleanHandleInput keeps only what each network allows", () => {
+  assert.equal(cleanHandleInput("x", "@milton.trades!"), "miltontrades");
+  assert.equal(cleanHandleInput("instagram", "https://www.instagram.com/milton.trades/"), "milton.trades");
+  assert.equal(cleanHandleInput("youtube", "@Milton-Trades"), "Milton-Trades");
+  assert.equal(cleanHandleInput("tiktok", "x".repeat(40)), "x".repeat(24));
 });

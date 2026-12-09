@@ -5,6 +5,8 @@ import { Trophy } from "lucide-react";
 import type { RankResponse } from "@/app/api/rank/route";
 import { Critter } from "@/components/payouts/leaderboard-podium";
 import { VerifiedMark } from "@/components/social/verified-mark";
+import { SocialIcon } from "@/components/social/social-links";
+import { listSocials, type SocialHandles } from "@vestpayouts/shared";
 import { formatDate, formatInt, formatUsd, shortAddress } from "@/lib/format";
 
 /**
@@ -60,8 +62,8 @@ const CONFETTI = Array.from({ length: 18 }, (_, i) => {
   return { dx: Math.cos(angle) * dist, dy: Math.sin(angle) * dist * 0.7 - 30, rot: (i % 2 ? 1 : -1) * (180 + i * 20), size: 6 + (i % 3) * 2 };
 });
 
-export const RankCard = forwardRef<HTMLDivElement, { data: RankResponse; name: string; handle: string }>(function RankCard(
-  { data, name, handle },
+export const RankCard = forwardRef<HTMLDivElement, { data: RankResponse; name: string; socials: SocialHandles }>(function RankCard(
+  { data, name, socials },
   ref,
 ) {
   const tier = tierFor(data.rank, data.wallets);
@@ -70,7 +72,9 @@ export const RankCard = forwardRef<HTMLDivElement, { data: RankResponse; name: s
   const shown = useCountdown(data.rank, from);
   const custom = name.trim() || data.label;
   const title = custom || shortAddress(data.wallet, 4);
-  const at = handle.trim().replace(/^@+/, "");
+  const links = listSocials(socials);
+  // Up to two socials share a line with the address; more get the line to themselves.
+  const crowded = links.length > 2;
   const confetti = data.rank !== null && data.rank <= 10;
   const rankText = data.rank === null ? "500+" : formatInt(shown ?? data.rank);
   // Size by the widest number the countdown passes through, so the text doesn't jump or hit the critter.
@@ -138,12 +142,18 @@ export const RankCard = forwardRef<HTMLDivElement, { data: RankResponse; name: s
           <span className="truncate">{title}</span>
           {data.claimed && <VerifiedMark className="text-[30px]" />}
         </p>
-        {(at || custom) && (
-          <p className="mt-1.5 flex items-center gap-3 font-mono text-[15px] text-sub">
-            {at && <span className="text-ink">@{at}</span>}
-            {custom && <span>{shortAddress(data.wallet, 4)}</span>}
+        {(links.length > 0 || custom) && (
+          <p className={`mt-1.5 flex items-center overflow-hidden font-mono text-sub ${crowded ? "gap-3.5 text-[14px]" : "gap-4 text-[15px]"}`}>
+            {links.map(({ network, handle }) => (
+              <span key={network} className="inline-flex min-w-0 items-center gap-1.5 text-ink">
+                <SocialIcon network={network} className={crowded ? "size-3.5" : "size-4"} />
+                <span className={`truncate ${crowded ? "max-w-[12ch]" : "max-w-[18ch]"}`}>@{handle}</span>
+              </span>
+            ))}
+            {custom && !crowded && <span className="shrink-0">{shortAddress(data.wallet, 4)}</span>}
           </p>
         )}
+        {custom && crowded && <p className="mt-1 font-mono text-[13px] text-sub">{shortAddress(data.wallet, 4)}</p>}
       </div>
 
       {/* Critter */}
