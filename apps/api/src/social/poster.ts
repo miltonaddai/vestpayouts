@@ -9,7 +9,7 @@ import { postToX, uploadImageToX, xCredentials, XPostError } from "./x-client";
  * Automated X posts:
  *  - Roundup (off unless X_ROUNDUPS=true): one post per completed 30-minute
  *    window covering every payout of X_ROUNDUP_MIN (default $50) or more.
- *  - Big payout: its own post for each payout of X_BIG_MIN (default $10,000) or more.
+ *  - Big payout: its own post for each payout of X_BIG_MIN (default $5,000) or more.
  *
  * Runs every few minutes and is idempotent: each item is claimed in
  * public.social_posts (unique ref) before it's posted, so restarts and
@@ -20,7 +20,7 @@ import { postToX, uploadImageToX, xCredentials, XPostError } from "./x-client";
  *   X_POSTING_DRY_RUN=true      log and record posts without calling X
  *   X_ROUNDUPS=false            post the 30-minute roundups (default off: big payouts only)
  *   X_API_KEY / X_API_SECRET / X_ACCESS_TOKEN / X_ACCESS_SECRET
- *   X_ROUNDUP_MIN=50  X_BIG_MIN=10000  X_ROUNDUP_LAG_MIN=10  X_DAILY_POST_CAP=120
+ *   X_ROUNDUP_MIN=50  X_BIG_MIN=5000  X_ROUNDUP_LAG_MIN=10  X_DAILY_POST_CAP=120
  *   X_LINK_ROUNDUPS=false  X_LINK_BIG=true  (posts with links cost more on X's API)
  *   X_BIG_IMAGES=true           attach the pixel-art heat tier card to big-payout posts
  */
@@ -44,7 +44,7 @@ export function socialConfig() {
     dryRun: flag("X_POSTING_DRY_RUN", false),
     roundups: flag("X_ROUNDUPS", false),
     roundupMin: num("X_ROUNDUP_MIN", 50),
-    bigMin: num("X_BIG_MIN", 10_000),
+    bigMin: num("X_BIG_MIN", 5_000),
     lagMs: num("X_ROUNDUP_LAG_MIN", 10) * 60_000,
     dailyCap: num("X_DAILY_POST_CAP", 120),
     linkRoundups: flag("X_LINK_ROUNDUPS", false),
@@ -128,7 +128,7 @@ export function bigText(p: BigPayout, cfg: Pick<Config, "linkBig" | "site">) {
 // Lower bound of each tier (USD). Art lives in apps/api/assets/fire/tier-NN.jpg
 // (1024x1024): SPARK, EMBER, FLAME, BLAZE, BONFIRE, WILDFIRE, FIRESTORM,
 // INFERNO, MELTDOWN, SUPERNOVA.
-const TIER_FLOORS = [10_000, 15_000, 20_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 250_000];
+const TIER_FLOORS = [5_000, 15_000, 20_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 250_000];
 // Name and joke per tier, shown in the post text (the image only carries the heat meter).
 const TIER_LABELS = [
   "Spark: is it warm in here?",

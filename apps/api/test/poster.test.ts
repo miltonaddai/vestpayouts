@@ -19,7 +19,8 @@ const payout = (over: Partial<BigPayout> = {}): BigPayout => ({
 });
 
 test("heatTier maps amounts onto the 10 tiers", () => {
-  assert.equal(heatTier(9_999.99), 0);
+  assert.equal(heatTier(4_999.99), 0);
+  assert.equal(heatTier(5_000), 1);
   assert.equal(heatTier(10_000), 1);
   assert.equal(heatTier(14_999), 1);
   assert.equal(heatTier(15_000), 2);
@@ -30,8 +31,8 @@ test("heatTier maps amounts onto the 10 tiers", () => {
 });
 
 test("every tier has its art file", () => {
-  assert.equal(tierArtPath(5_000), null);
-  for (const amount of [10_000, 15_000, 20_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 250_000]) {
+  assert.equal(tierArtPath(4_999), null);
+  for (const amount of [5_000, 15_000, 20_000, 30_000, 40_000, 50_000, 75_000, 100_000, 150_000, 250_000]) {
     const file = tierArtPath(amount);
     assert.ok(file && existsSync(file), `missing art for $${amount}`);
     assert.equal(path.basename(file), `tier-${String(heatTier(amount)).padStart(2, "0")}.jpg`);
@@ -79,8 +80,8 @@ test("big payout post: rank phrase is dropped outside the top 100", () => {
 });
 
 test("big payout post: falls back when name, wallet, link or tier are missing", () => {
-  const text = bigText(payout({ wallet: null, txHash: null, amount: 9_000, rank: 500 }), { linkBig: true, site });
-  assert.match(text, /^🚨 \$9,000 Vest payout\n\nA Vest trader was just paid/);
+  const text = bigText(payout({ wallet: null, txHash: null, amount: 4_000, rank: 500 }), { linkBig: true, site });
+  assert.match(text, /^🚨 \$4,000 Vest payout\n\nA Vest trader was just paid/);
   assert.doesNotMatch(text, /Proof:/);
   assert.doesNotMatch(text, /Heat/);
   assert.doesNotMatch(bigText(payout(), { linkBig: false, site }), /Proof:/);
