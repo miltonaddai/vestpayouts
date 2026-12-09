@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { CHAINS, SOCIAL_NETWORKS, SOCIALS, txUrl, type ClaimStatus } from "@vestpayouts/shared";
 import { SocialIcon } from "@/components/social/social-links";
 import { shortAddress } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 /** How often the open claim asks the server to look for the self-transfer. */
 const POLL_MS = 10_000;
@@ -46,7 +47,15 @@ export function ClaimDialog({
     <Dialog.Root open={wallet !== null} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto border border-line bg-background p-6 shadow-lg data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95">
+        <Dialog.Content
+          className={cn(
+            "fixed z-50 overflow-y-auto overscroll-contain border border-line bg-background shadow-lg data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+            // Phones: a sheet from the bottom edge, clear of the home indicator.
+            "inset-x-0 bottom-0 max-h-[92dvh] border-x-0 border-b-0 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] data-open:slide-in-from-bottom-8 data-closed:slide-out-to-bottom-8",
+            // sm and up: a centered dialog.
+            "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border-x sm:border-b sm:p-6 sm:data-open:slide-in-from-bottom-0 sm:data-open:zoom-in-95 sm:data-closed:slide-out-to-bottom-0 sm:data-closed:zoom-out-95",
+          )}
+        >
           <Dialog.Title className="pr-8 text-lg font-medium text-ink">
             Claim <span className="font-mono">{wallet ? shortAddress(wallet, 6) : ""}</span>
           </Dialog.Title>
@@ -197,8 +206,8 @@ function ClaimFlow({ wallet, onClose, onVerified }: { wallet: string; onClose: (
           Display name
           <Input name="display_name" required maxLength={60} autoComplete="nickname" />
         </label>
-        <fieldset className="grid gap-3 sm:grid-cols-2">
-          <legend className="mb-2 text-sm">
+        <fieldset className="grid grid-cols-2 gap-3">
+          <legend className="col-span-2 mb-2 text-sm">
             Socials <span className="text-sub">(optional: a handle or a profile link)</span>
           </legend>
           {SOCIAL_NETWORKS.map((network) => (
@@ -212,7 +221,9 @@ function ClaimFlow({ wallet, onClose, onVerified }: { wallet: string; onClose: (
           ))}
         </fieldset>
         <label className="grid gap-1.5 text-sm">
-          Link <span className="text-sub">(optional)</span>
+          <span>
+            Link <span className="text-sub">(optional)</span>
+          </span>
           <Input name="url" type="url" placeholder="https://" maxLength={200} />
         </label>
         {error && (
@@ -220,8 +231,8 @@ function ClaimFlow({ wallet, onClose, onVerified }: { wallet: string; onClose: (
             {error}
           </p>
         )}
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" disabled={busy}>
+        <div className="flex gap-3">
+          <Button type="submit" disabled={busy} className="flex-1 sm:flex-none">
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             Continue
           </Button>

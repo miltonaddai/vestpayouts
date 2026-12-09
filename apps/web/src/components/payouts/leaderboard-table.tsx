@@ -55,6 +55,54 @@ function TraderSocials({ wallet, row, onClaim }: { wallet: string; row: Leaderbo
   );
 }
 
+function rowTone(i: number, total: number) {
+  return cn(
+    MEDALS[i]?.row,
+    i >= MEDALS.length && i < TOP && "bg-paper/50",
+    // Heavier rule under the top 10.
+    i === TOP - 1 && total > TOP && "border-b-2 border-b-line",
+  );
+}
+
+function TraderName({ row, chars = 6 }: { row: LeaderboardRow & { wallet: string }; chars?: number }) {
+  return (
+    <Link href={`/wallets/${row.wallet}`} className="inline-flex max-w-full min-w-0 items-center font-mono text-ink hover:text-signal">
+      {row.label && <span className="mr-2 min-w-0 truncate font-sans font-medium">{row.label}</span>}
+      <span className={cn("whitespace-nowrap", row.label && "shrink-0")}>{shortAddress(row.wallet, chars)}</span>
+      {row.claimed && <VerifiedMark className="ml-1.5 shrink-0" />}
+    </Link>
+  );
+}
+
+/** Phones: one card per trader instead of a sideways-scrolling table. */
+function MobileRow({ r, i, j, total, onClaim }: { r: LeaderboardRow; i: number; j: number; total: number; onClaim: (wallet: string) => void }) {
+  return (
+    <li className={cn("reveal-row px-4 py-3.5", rowTone(i, total))} style={{ "--i": j } as React.CSSProperties}>
+      <div className="flex items-start gap-3">
+        <div className="w-8 shrink-0 pt-0.5 text-sm">
+          <Rank rank={i + 1} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+            <div className="flex min-w-0 text-sm">
+              {r.wallet ? <TraderName row={r as LeaderboardRow & { wallet: string }} chars={4} /> : <span className="truncate text-ink">{r.label ?? "Unknown trader"}</span>}
+            </div>
+            <span className="shrink-0 font-mono text-[15px] font-medium text-green">{formatUsd(r.total)}</span>
+          </div>
+          <p className="mt-1 font-mono text-[12px] text-sub">
+            {formatInt(r.count)} payout{r.count === 1 ? "" : "s"} · Largest {formatUsd(r.largest)} · {formatDate(r.lastPaidAt)}
+          </p>
+          {r.wallet && (r.claimed ? r.socials && Object.values(r.socials).some(Boolean) : true) && (
+            <div className="mt-2">
+              <TraderSocials wallet={r.wallet} row={r} onClaim={onClaim} />
+            </div>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
 /** The ranked table, paged client-side over rows the server already loaded (up to 500). */
 export function LeaderboardTable({ rows, caption }: { rows: LeaderboardRow[]; caption: string }) {
   const [requested, setPage] = useState(1);
@@ -70,8 +118,14 @@ export function LeaderboardTable({ rows, caption }: { rows: LeaderboardRow[]; ca
 
   return (
     <div ref={topRef} className="scroll-mt-20">
-      <div className="min-w-0 max-w-full overflow-x-auto border border-t-0 border-line bg-background">
-        <table className="w-full min-w-[760px] text-left text-sm">
+      <ol aria-label={caption} className="divide-y divide-line border border-t-0 border-line bg-background md:hidden">
+        {visible.map((r, j) => (
+          <MobileRow key={r.key} r={r} i={start + j} j={j} total={rows.length} onClaim={setClaimFor} />
+        ))}
+      </ol>
+
+      <div className="hidden min-w-0 max-w-full overflow-x-auto border border-t-0 border-line bg-background md:block">
+        <table className="w-full text-left text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="border-b border-line bg-paper font-mono text-[12px] tracking-[0.04em] text-sub uppercase">
             <tr>
@@ -79,7 +133,7 @@ export function LeaderboardTable({ rows, caption }: { rows: LeaderboardRow[]; ca
               <th className="px-4 py-3 font-medium">Trader</th>
               <th className="px-4 py-3 text-right font-medium">Total received</th>
               <th className="px-4 py-3 text-right font-medium">Payouts</th>
-              <th className="px-4 py-3 text-right font-medium">Largest</th>
+              <th className="hidden px-4 py-3 text-right font-medium lg:table-cell">Largest</th>
               <th className="px-4 py-3 text-right font-medium">Last paid</th>
             </tr>
           </thead>
@@ -89,13 +143,7 @@ export function LeaderboardTable({ rows, caption }: { rows: LeaderboardRow[]; ca
               return (
                 <tr
                   key={r.key}
-                  className={cn(
-                    "reveal-row hover:bg-paper",
-                    MEDALS[i]?.row,
-                    i >= MEDALS.length && i < TOP && "bg-paper/50",
-                    // Heavier rule under the top 10.
-                    i === TOP - 1 && rows.length > TOP && "border-b-2 border-b-line",
-                  )}
+                  className={cn("reveal-row hover:bg-paper", rowTone(i, rows.length))}
                   style={{ "--i": j } as React.CSSProperties}
                 >
                   <td className="px-4 py-3 whitespace-nowrap">
@@ -104,21 +152,17 @@ export function LeaderboardTable({ rows, caption }: { rows: LeaderboardRow[]; ca
                   <td className="px-4 py-3">
                     {r.wallet ? (
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <Link href={`/wallets/${r.wallet}`} className="font-mono whitespace-nowrap text-ink hover:text-signal">
-                          {r.label && <span className="mr-2 font-sans font-medium">{r.label}</span>}
-                          {shortAddress(r.wallet, 6)}
-                          {r.claimed && <VerifiedMark className="ml-1.5" />}
-                        </Link>
+                        <TraderName row={r as LeaderboardRow & { wallet: string }} />
                         <TraderSocials wallet={r.wallet} row={r} onClaim={setClaimFor} />
                       </div>
                     ) : (
                       <span className="text-ink">{r.label ?? "Unknown trader"}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right font-mono font-medium text-green">{formatUsd(r.total, true)}</td>
+                  <td className="px-4 py-3 text-right font-mono font-medium whitespace-nowrap text-green">{formatUsd(r.total, true)}</td>
                   <td className="px-4 py-3 text-right font-mono text-ink">{formatInt(r.count)}</td>
-                  <td className="px-4 py-3 text-right font-mono text-ink">{formatUsd(r.largest, true)}</td>
-                  <td className="px-4 py-3 text-right text-sub">{formatDate(r.lastPaidAt)}</td>
+                  <td className="hidden px-4 py-3 text-right font-mono text-ink lg:table-cell">{formatUsd(r.largest, true)}</td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap text-sub">{formatDate(r.lastPaidAt)}</td>
                 </tr>
               );
             })}
