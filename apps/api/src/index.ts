@@ -195,7 +195,7 @@ if (socialConfig().enabled) {
           posting = false;
         });
     });
-    console.log(`x posting scheduled: ${socialExpr}${socialConfig().dryRun ? " (dry run)" : ""}`);
+    console.log(`x posting scheduled: ${socialExpr}${socialConfig().roundups ? "" : " (big payouts only)"}${socialConfig().dryRun ? " (dry run)" : ""}`);
     // Log which account the keys post as, so a wrong token is obvious before the first post.
     const creds = xCredentials();
     if (creds) {
