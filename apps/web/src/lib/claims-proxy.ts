@@ -11,7 +11,8 @@ export async function relay(res: Promise<Response>) {
     const r = await res;
     const body = await r.json().catch(() => ({ error: "Unexpected response." }));
     return Response.json(body, { status: r.status, headers: { "cache-control": "no-store" } });
-  } catch {
+  } catch (err) {
+    console.error(`claims proxy: API unreachable: ${(err as Error).message}`);
     return Response.json({ error: "Claims are unavailable right now. Try again in a moment." }, { status: 503 });
   }
 }
