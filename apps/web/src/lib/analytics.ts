@@ -21,8 +21,9 @@ export function trackReferralClick(placement: string, extra: Props = {}) {
   if (typeof window === "undefined") return;
   const props: Props = { placement, page: window.location.pathname, ...extra };
   try {
-    window.dataLayer?.push({ event: "referral_click", ...props });
-    window.gtag?.("event", "referral_click", props);
+    // gtag() writes to the dataLayer itself, so push directly only when it's absent (no double count).
+    if (window.gtag) window.gtag("event", "referral_click", props);
+    else window.dataLayer?.push({ event: "referral_click", ...props });
     window.plausible?.("Referral Click", { props });
     window.posthog?.capture("referral_click", props);
     window.dispatchEvent(new CustomEvent("vestpayouts:referral-click", { detail: props }));

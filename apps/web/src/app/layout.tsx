@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { ThemeScript } from "@/components/layout/theme-script";
 import { ThemeInit } from "@/components/layout/theme-toggle";
 import { StickyMobileCta } from "@/components/referral/sticky-mobile-cta";
+import { GoogleTag } from "@/components/seo/google-tag";
 import { JsonLd } from "@/components/seo/json-ld";
 import { organizationLd, websiteLd } from "@/lib/seo";
 import { SITE } from "@/lib/site";
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SiteFooter />
         <StickyMobileCta />
         <ScrollReveal />
+        <GoogleTag />
       </body>
     </html>
   );
