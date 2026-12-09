@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Download, Loader2 } from "lucide-react";
+import { BadgeCheck, Download, Loader2 } from "lucide-react";
+import { VerifiedMark } from "@/components/social/verified-mark";
+import { ClaimDialog } from "@/components/wallet/claim-wallet";
 import { SplitInner } from "@/components/ui/split-cta";
 import type { RankResponse } from "@/app/api/rank/route";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ export function RankLookup({ empty }: { empty?: React.ReactNode }) {
   const [name, setName] = useState("");
   const [handle, setHandle] = useState("");
   const [saving, setSaving] = useState(false);
+  const [claimFor, setClaimFor] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
@@ -145,6 +148,27 @@ export function RankLookup({ empty }: { empty?: React.ReactNode }) {
 
           <div className="grid gap-4 border border-line p-5">
             <p className="meta">Make it yours</p>
+            {data.claimed ? (
+              <p className="flex items-center gap-2 text-[14px] text-ink">
+                <VerifiedMark className="text-[18px]" />
+                Verified owner. Your card shows the checkmark.
+              </p>
+            ) : (
+              <div className="grid gap-3 border border-line bg-paper p-4">
+                <p className="text-[14px] text-sub">
+                  Is this your wallet? Verify it to get a checkmark on the leaderboard and your card.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setClaimFor(data.wallet)}
+                  className="h-11 rounded-none font-mono text-[13px] tracking-[0.06em] uppercase"
+                >
+                  <BadgeCheck aria-hidden="true" />
+                  Claim wallet
+                </Button>
+              </div>
+            )}
             <label className="grid gap-1.5">
               <span className={LABEL}>Name</span>
               <Input value={name} onChange={(e) => setName(e.target.value.slice(0, 28))} placeholder="Your name" maxLength={28} />
@@ -189,6 +213,13 @@ export function RankLookup({ empty }: { empty?: React.ReactNode }) {
       )}
 
       {!data && empty}
+
+      <ClaimDialog
+        wallet={claimFor}
+        onClose={() => setClaimFor(null)}
+        // Show the checkmark straight away; the API catches up after its cache and stats refresh.
+        onVerified={() => setData((d) => (d ? { ...d, claimed: true } : d))}
+      />
     </div>
   );
 }

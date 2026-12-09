@@ -76,6 +76,14 @@ export function rpcUrlFor(chain: ChainId) {
   return FALLBACK_RPC[chain];
 }
 
+/** An Alchemy endpoint for the chain (for alchemy_* methods), or null when none is configured. */
+export function alchemyUrlFor(chain: ChainId) {
+  const rpc = rpcUrlFor(chain);
+  if (isAlchemyRpc(rpc)) return rpc;
+  const key = alchemyApiKey();
+  return key ? `https://${ALCHEMY_HOST[chain]}/v2/${key}` : null;
+}
+
 export function isAlchemyRpc(url: string) {
   return /alchemy\.com/i.test(url);
 }

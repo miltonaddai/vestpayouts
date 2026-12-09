@@ -6,6 +6,7 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 
 type PayoutSource = "onchain" | "manual" | "sample";
 type PayoutChain = "base" | "arbitrum";
+export type WalletClaimStatus = "pending" | "verified" | "expired" | "superseded";
 
 export interface Database {
   public: {
@@ -57,6 +58,12 @@ export interface Database {
           notes: string | null;
           created_at: string;
           updated_at: string;
+          claimed_at: string | null;
+          claim_chain: PayoutChain | null;
+          claim_tx_hash: string | null;
+          instagram_handle: string | null;
+          youtube_handle: string | null;
+          tiktok_handle: string | null;
         };
         Insert: {
           address: string;
@@ -64,6 +71,12 @@ export interface Database {
           x_handle?: string | null;
           url?: string | null;
           notes?: string | null;
+          claimed_at?: string | null;
+          claim_chain?: PayoutChain | null;
+          claim_tx_hash?: string | null;
+          instagram_handle?: string | null;
+          youtube_handle?: string | null;
+          tiktok_handle?: string | null;
         };
         Update: Partial<Database["public"]["Tables"]["wallets"]["Insert"]>;
         Relationships: [];
@@ -99,6 +112,46 @@ export interface Database {
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["social_posts"]["Insert"]>;
+        Relationships: [];
+      };
+
+      wallet_claims: {
+        Row: {
+          id: string;
+          wallet: string;
+          amount_wei: string;
+          display_name: string;
+          x_handle: string | null;
+          instagram_handle: string | null;
+          youtube_handle: string | null;
+          tiktok_handle: string | null;
+          url: string | null;
+          status: WalletClaimStatus;
+          chain: PayoutChain | null;
+          tx_hash: string | null;
+          created_at: string;
+          expires_at: string;
+          last_checked_at: string | null;
+          verified_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          wallet: string;
+          amount_wei: string;
+          display_name: string;
+          x_handle?: string | null;
+          instagram_handle?: string | null;
+          youtube_handle?: string | null;
+          tiktok_handle?: string | null;
+          url?: string | null;
+          status?: WalletClaimStatus;
+          chain?: PayoutChain | null;
+          tx_hash?: string | null;
+          expires_at?: string;
+          last_checked_at?: string | null;
+          verified_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["wallet_claims"]["Insert"]>;
         Relationships: [];
       };
 

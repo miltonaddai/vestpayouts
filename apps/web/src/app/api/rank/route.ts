@@ -1,4 +1,5 @@
 import { getSummary, getWallet, getWalletRank } from "@/lib/payouts/repository";
+import type { SocialHandles } from "@/lib/payouts/types";
 
 export const dynamic = "force-dynamic";
 
@@ -6,6 +7,9 @@ export interface RankResponse {
   wallet: string;
   label: string | null;
   xHandle: string | null;
+  /** The owner verified this wallet: shows the checkmark and hides the claim button. */
+  claimed: boolean;
+  socials: SocialHandles | null;
   rank: number | null;
   wallets: number;
   total: number;
@@ -33,6 +37,8 @@ export async function GET(req: Request) {
       wallet,
       label: profile.label,
       xHandle: profile.xHandle,
+      claimed: Boolean(profile.claim),
+      socials: profile.socials ?? null,
       rank: rank.rank,
       wallets: rank.wallets ?? summary.windows.all.wallets,
       total: profile.amount,

@@ -12,6 +12,7 @@ import type {
   PayoutPage,
   PayoutQuery,
   Period,
+  SocialHandles,
   Summary,
   WalletProfile,
   WindowStats,
@@ -167,7 +168,7 @@ export async function getSummaryLive(): Promise<Summary> {
 export const getLatest = cache(async (n = 12): Promise<Payout[]> => {
   if (!isSupabaseConfigured) return fileBackend().getLatest(n);
   try {
-    const rows = unwrap(await view().order("paid_at", { ascending: false }).limit(n), "latest").map(toPayout);
+    const rows = await markClaimed(unwrap(await view().order("paid_at", { ascending: false }).limit(n), "latest").map(toPayout));
     lastLatest.set(n, rows);
     return rows;
   } catch (err) {
@@ -182,7 +183,7 @@ export const getLargest = cache(async (n = 10, period: Period = "all"): Promise<
     let q = view();
     const s = since(period);
     if (s) q = q.gte("paid_at", s);
-    const rows = unwrap(await q.order("amount_usd", { ascending: false }).limit(n), "largest").map(toPayout);
+    const rows = await markClaimed(unwrap(await q.order("amount_usd", { ascending: false }).limit(n), "largest").map(toPayout));
     lastLargest.set(`${period}:${n}`, rows);
     return rows;
   } catch (err) {
@@ -195,14 +196,16 @@ export const getLargest = cache(async (n = 10, period: Period = "all"): Promise<
 export async function getLatestLive(n = 12): Promise<Payout[]> {
   if (!isSupabaseConfigured) return fileBackend().getLatest(n);
   try {
-    return unwrap(
-      await getFreshPublicClient()
-        .from("visible_payouts")
-        .select(COLUMNS)
-        .order("paid_at", { ascending: false })
-        .limit(n),
-      "latest-live",
-    ).map(toPayout);
+    return markClaimed(
+      unwrap(
+        await getFreshPublicClient()
+          .from("visible_payouts")
+          .select(COLUMNS)
+          .order("paid_at", { ascending: false })
+          .limit(n),
+        "latest-live",
+      ).map(toPayout),
+    );
   } catch (err) {
     logSupabaseFailure("latest-live", err);
     return lastLatest.get(n) ?? fromLocalOr(() => local.getLatest(n), []);
@@ -222,11 +225,44 @@ export const getDailySeries = cache(async (days = 30) => {
   }
 });
 
+const SOCIAL_COLUMNS = "x_handle, instagram_handle, youtube_handle, tiktok_handle";
+
+/** Every claimed wallet's social handles, keyed by address. Claims are few, so one query covers all. */
+const getClaimedSocials = cache(async (): Promise<Map<string, SocialHandles> | null> => {
+  try {
+    const rows = unwrap(
+      await db().from("wallets").select(`address, ${SOCIAL_COLUMNS}`).not("claimed_at", "is", null).limit(10_000),
+      "claimed wallets",
+    );
+    return new Map(
+      rows.map((r) => [
+        r.address,
+        { x: r.x_handle, instagram: r.instagram_handle, youtube: r.youtube_handle, tiktok: r.tiktok_handle },
+      ]),
+    );
+  } catch (err) {
+    // Before the claims migrations run, or on a blip: rows simply show no claim state.
+    logSupabaseFailure("claimed wallets", err);
+    return null;
+  }
+});
+
+/** Flags payouts whose wallet the owner verified, for the checkmark in payout tables. */
+async function markClaimed(rows: Payout[]): Promise<Payout[]> {
+  const claimed = await getClaimedSocials();
+  if (!claimed?.size) return rows;
+  return rows.map((p) => (p.wallet && claimed.has(p.wallet) ? { ...p, walletClaimed: true } : p));
+}
+
 export const getLeaderboard = cache(async (period: Period, limit = 50): Promise<LeaderboardRow[]> => {
   if (!isSupabaseConfigured) return fileBackend().getLeaderboard(period, limit);
   try {
-    const rows = unwrap(await db().rpc("payout_leaderboard", { period, max_rows: limit }), "payout_leaderboard");
-    const mapped = rows.map((r, i) => ({
+    const [rpc, claimed] = await Promise.all([
+      db().rpc("payout_leaderboard", { period, max_rows: limit }),
+      getClaimedSocials(),
+    ]);
+    const rows = unwrap(rpc, "payout_leaderboard");
+    const mapped = rows.map((r, i): LeaderboardRow => ({
       key: r.wallet ?? r.label ?? String(i),
       wallet: r.wallet,
       label: r.label,
@@ -234,6 +270,9 @@ export const getLeaderboard = cache(async (period: Period, limit = 50): Promise<
       count: Number(r.payouts),
       largest: Number(r.largest),
       lastPaidAt: Date.parse(r.last_paid_at),
+      ...(claimed && r.wallet
+        ? { claimed: claimed.has(r.wallet), socials: claimed.get(r.wallet) ?? null }
+        : {}),
     }));
     lastLeaderboard.set(`${period}:${limit}`, mapped);
     return mapped;
@@ -282,7 +321,7 @@ export async function queryPayouts(query: PayoutQuery): Promise<PayoutPage> {
         ? sel.order("amount_usd", { ascending: false }).order("id", { ascending: false })
         : sel.order("paid_at", { ascending: false }).order("id", { ascending: false });
     const from = (page - 1) * PAGE_SIZE;
-    const rows = unwrap(await sel.range(from, from + PAGE_SIZE - 1), "query payouts").map(toPayout);
+    const rows = await markClaimed(unwrap(await sel.range(from, from + PAGE_SIZE - 1), "query payouts").map(toPayout));
     return { rows, total, sum: Number(totals.amount), page, pages };
   } catch (err) {
     logSupabaseFailure("query payouts", err);
@@ -321,7 +360,7 @@ export const getWallet = cache(async (address: string): Promise<WalletProfile | 
   try {
     const [rows, alias] = await Promise.all([
       view().eq("wallet", a).order("paid_at", { ascending: false }).limit(1000),
-      db().from("wallets").select("display_name, x_handle").eq("address", a).maybeSingle(),
+      db().from("wallets").select(`display_name, url, claimed_at, claim_chain, claim_tx_hash, ${SOCIAL_COLUMNS}`).eq("address", a).maybeSingle(),
     ]);
     const payouts = unwrap(rows, "wallet payouts").map(toPayout);
     if (!payouts.length) return null;
@@ -330,6 +369,19 @@ export const getWallet = cache(async (address: string): Promise<WalletProfile | 
       address: a,
       label: alias.data?.display_name ?? null,
       xHandle: alias.data?.x_handle ?? null,
+      url: alias.data?.url ?? null,
+      socials: alias.data
+        ? {
+            x: alias.data.x_handle,
+            instagram: alias.data.instagram_handle,
+            youtube: alias.data.youtube_handle,
+            tiktok: alias.data.tiktok_handle,
+          }
+        : null,
+      claim:
+        alias.data?.claimed_at && alias.data.claim_chain && alias.data.claim_tx_hash
+          ? { chain: alias.data.claim_chain, txHash: alias.data.claim_tx_hash, claimedAt: Date.parse(alias.data.claimed_at) }
+          : null,
       payouts,
       amount: payouts.reduce((s, p) => s + p.amount, 0),
       count: payouts.length,

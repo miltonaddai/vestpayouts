@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import cron from "node-cron";
 import { manualPayoutSchema, type ManualPayoutInput } from "@vestpayouts/shared";
 import { adminConfigured, bearer, issueAdminToken, passwordOk, secretOk, tokenOk } from "./auth";
+import { checkClaim, ClaimError, startClaim } from "./claims";
 import { serviceClient, triggerRevalidate } from "./env";
 import { importManualPayouts, validateCsv } from "./import-payouts";
 import { runIngest } from "./ingest";
@@ -120,6 +121,32 @@ app.post("/clicks", async (c) => {
     }).catch(() => {});
   }
   return c.json({ ok: true });
+});
+
+// Self-serve wallet claims (see claims.ts). Reached through the web app's /api/claims proxy.
+function claimFailure(err: unknown) {
+  if (err instanceof ClaimError) return { body: { error: err.message }, status: err.status };
+  console.error("claim failed:", (err as Error).message);
+  return { body: { error: "Something went wrong. Try again in a moment." }, status: 500 as const };
+}
+
+app.post("/claims", async (c) => {
+  try {
+    return c.json(await startClaim(await c.req.json().catch(() => null)));
+  } catch (err) {
+    const f = claimFailure(err);
+    return c.json(f.body, f.status);
+  }
+});
+
+app.post("/claims/:id/check", async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { txHash?: string };
+  try {
+    return c.json(await checkClaim(c.req.param("id"), body.txHash));
+  } catch (err) {
+    const f = claimFailure(err);
+    return c.json(f.body, f.status);
+  }
 });
 
 app.post("/internal/ingest", async (c) => {

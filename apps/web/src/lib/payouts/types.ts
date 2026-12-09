@@ -8,6 +8,7 @@ export type {
   PayoutQuery,
   PayoutSource,
   Period,
+  SocialHandles,
   Summary,
   WalletProfile,
   WindowStats,

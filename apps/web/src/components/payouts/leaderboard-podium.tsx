@@ -5,6 +5,7 @@ import { formatInt, formatUsd, shortAddress, timeAgo } from "@/lib/format";
 import { PERIOD_LABEL, type LeaderboardRow, type Period } from "@/lib/payouts/types";
 import { cn } from "@/lib/utils";
 import { TimeAgo } from "./time-ago";
+import { VerifiedMark } from "@/components/social/verified-mark";
 
 const PLACES = [
   { name: "Gold", color: "var(--gold)" },
@@ -49,6 +50,7 @@ function PodiumCard({ row, place, period }: { row: LeaderboardRow; place: number
         </p>
         <p className={cn("mt-2 truncate text-[22px] leading-tight font-medium tracking-[-0.02em] text-ink", !row.label && "font-mono text-[19px]")}>
           {name}
+          {row.claimed && <VerifiedMark className="ml-1.5 text-[0.8em]" />}
         </p>
         {row.label && row.wallet && <p className="mt-0.5 font-mono text-[12px] text-sub">{shortAddress(row.wallet, 4)}</p>}
         <p className="mt-3 flex flex-wrap gap-x-2 gap-y-0.5 text-[13px] text-sub">

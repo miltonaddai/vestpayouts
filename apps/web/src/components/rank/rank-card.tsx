@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useState, type CSSProperties } from "react";
 import { Trophy } from "lucide-react";
 import type { RankResponse } from "@/app/api/rank/route";
 import { Critter } from "@/components/payouts/leaderboard-podium";
+import { VerifiedMark } from "@/components/social/verified-mark";
 import { formatDate, formatInt, formatUsd, shortAddress } from "@/lib/format";
 
 /**
@@ -133,7 +134,10 @@ export const RankCard = forwardRef<HTMLDivElement, { data: RankResponse; name: s
 
       {/* Identity */}
       <div className="rank-rise absolute top-[290px] right-8 left-8" style={{ "--d": 2 } as CSSProperties}>
-        <p className={`truncate text-[34px] leading-tight font-medium tracking-[-0.02em] text-ink ${custom ? "" : "font-mono"}`}>{title}</p>
+        <p className={`flex items-center gap-2 text-[34px] leading-tight font-medium tracking-[-0.02em] text-ink ${custom ? "" : "font-mono"}`}>
+          <span className="truncate">{title}</span>
+          {data.claimed && <VerifiedMark className="text-[30px]" />}
+        </p>
         {(at || custom) && (
           <p className="mt-1.5 flex items-center gap-3 font-mono text-[15px] text-sub">
             {at && <span className="text-ink">@{at}</span>}

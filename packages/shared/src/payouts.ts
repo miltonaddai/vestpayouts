@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ChainId } from "./chains";
+import type { SocialHandles } from "./socials";
 
 export type PayoutSource = "onchain" | "manual" | "sample";
 
@@ -20,6 +21,8 @@ export interface Payout {
   trader: string | null;
   proofUrl: string | null;
   note: string | null;
+  /** True when the wallet's owner verified it (self-transfer claim). */
+  walletClaimed?: boolean;
 }
 
 export type Period = "24h" | "7d" | "30d" | "all";
@@ -56,6 +59,10 @@ export interface LeaderboardRow {
   count: number;
   largest: number;
   lastPaidAt: number;
+  /** True once the owner verified the wallet; undefined when unknown (sample or offline data). */
+  claimed?: boolean;
+  /** Owner-added social handles, only for claimed wallets. */
+  socials?: SocialHandles | null;
 }
 
 export interface PayoutQuery {
@@ -79,10 +86,22 @@ export interface PayoutPage {
   pages: number;
 }
 
+export interface WalletClaimProof {
+  chain: ChainId;
+  txHash: string;
+  claimedAt: number;
+}
+
 export interface WalletProfile {
   address: string;
   label: string | null;
   xHandle: string | null;
+  /** All social handles, X included. */
+  socials?: SocialHandles | null;
+  /** Profile link the owner added when claiming. */
+  url?: string | null;
+  /** Set once the owner proved control with a self-transfer. */
+  claim?: WalletClaimProof | null;
   payouts: Payout[];
   amount: number;
   count: number;
