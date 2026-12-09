@@ -12,7 +12,10 @@ services:
     buildCommand: yarn install --frozen-lockfile && yarn workspace @vestpayouts/web build
     # Run Next.js with node directly: going through yarn keeps two extra yarn
     # processes alive (~150 MB), which is most of the free plan's 512 MB.
-    startCommand: cd apps/web && node ../../node_modules/next/dist/bin/next start -p $PORT
+    # The heap cap is set here, not as an env var: env vars also apply to the
+    # build, and the build's type check needs more than 256 MB. Next.js hands
+    # NODE_OPTIONS on to the child process that serves requests.
+    startCommand: cd apps/web && NODE_OPTIONS=--max-old-space-size=256 node ../../node_modules/next/dist/bin/next start -p $PORT
     healthCheckPath: /
     # Rebuild only when the website or what it depends on changes.
     buildFilter:
@@ -27,10 +30,6 @@ services:
         value: "22"
       - key: NEXT_TELEMETRY_DISABLED
         value: "1"
-      # Cap the JS heap so garbage is collected well before the 512 MB limit.
-      # Without it, crawling the ~500 wallet pages grows the process past 512 MB.
-      - key: NODE_OPTIONS
-        value: --max-old-space-size=256
       # Production origin, no trailing slash, e.g. https://vestpayouts.com
       - key: NEXT_PUBLIC_SITE_URL
         sync: false
