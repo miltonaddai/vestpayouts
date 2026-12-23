@@ -165,7 +165,7 @@ yarn db:types
 2. Under **Site configuration → Environment variables**, add the website variables from `apps/web/.env.example`:
    - `NEXT_PUBLIC_SITE_URL`: the production origin, e.g. `https://vestpayouts.com` (no trailing slash).
    - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the hosted Supabase project. Without them the site shows sample data.
-   - `BACKEND_URL`: the Railway API's public origin, e.g. `https://vestpayouts-api.up.railway.app`.
+   - `BACKEND_URL`: the Railway API's public origin, e.g. `https://vestpayouts-production.up.railway.app`.
    - `CLICK_LOG_SECRET` and `REVALIDATE_SECRET`: the same values as on the API.
    - Optional: the `NEXT_PUBLIC_VEST_REFERRAL_*`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_TWITTER_HANDLE` and `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` values.
 
@@ -177,7 +177,7 @@ Lists revalidate about hourly. Individual payout pages revalidate about daily. `
 
 ## Deploy the website (Render)
 
-`render.yaml` at the repository root describes the website as a Node web service. It builds from the root, so Yarn installs the whole workspace, and it starts with `yarn workspace @vestpayouts/web next start -p $PORT` so Next.js listens on the port Render assigns. Commits that touch only the API or migrations don't trigger a build.
+`render.yaml` at the repository root describes the website as a Node web service. It builds from the root, so Yarn installs the whole workspace, and it starts Next.js with `node` directly (no yarn wrapper, which would keep ~150 MB of extra processes alive on the 512 MB free plan) and a 256 MB heap cap in the start command, so Next.js listens on the port Render assigns and memory stays under the limit. Don't set `NODE_OPTIONS` as an environment variable on Render: it would also apply to the build, whose type check needs more than 256 MB. Commits that touch only the API or migrations don't trigger a build.
 
 1. In Render, choose **New → Blueprint** and pick this repository. Render reads `render.yaml`.
 2. Fill in the environment variables it asks for. They're the same as the Netlify list above, with the same warning about secrets. `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing them.
