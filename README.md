@@ -165,7 +165,7 @@ yarn db:types
 2. Under **Site configuration → Environment variables**, add the website variables from `apps/web/.env.example`:
    - `NEXT_PUBLIC_SITE_URL`: the production origin, e.g. `https://vestpayouts.com` (no trailing slash).
    - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the hosted Supabase project. Without them the site shows sample data.
-   - `BACKEND_URL`: the Railway API's public origin, e.g. `https://vestpayouts-production.up.railway.app`.
+   - `BACKEND_URL`: the Railway API's public origin, e.g. `https://your-api.up.railway.app`.
    - `CLICK_LOG_SECRET` and `REVALIDATE_SECRET`: the same values as on the API.
    - Optional: the `NEXT_PUBLIC_VEST_REFERRAL_*`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_TWITTER_HANDLE` and `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` values.
 
