@@ -29,7 +29,8 @@ function MoonIcon({ className }: { className?: string }) {
 export function ThemeInit() {
   useEffect(() => {
     const stored = readStoredTheme();
-    applyTheme(stored ?? "dark");
+    // Not remembered: the default should stay the default until the visitor picks one.
+    applyTheme(stored ?? "light", stored !== null);
   }, []);
   return null;
 }
@@ -43,7 +44,7 @@ function subscribeToTheme(onChange: () => void) {
 }
 
 const isDark = () => document.documentElement.classList.contains("dark");
-const isDarkOnServer = () => true;
+const isDarkOnServer = () => false;
 
 export function ThemeToggle({ className }: { className?: string }) {
   const dark = useSyncExternalStore(subscribeToTheme, isDark, isDarkOnServer);
