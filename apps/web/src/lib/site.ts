@@ -16,7 +16,7 @@ export const NAV = [
   { href: "/rank", label: "See your rank" },
   { href: "/how-vest-payouts-work", label: "How payouts work" },
   { href: "/vest-review", label: "Vest review" },
-  { href: "/blog", label: "Guides" },
+  { href: "/blog", label: "Articles" },
   { href: "/faq", label: "FAQ" },
 ] as const;
 

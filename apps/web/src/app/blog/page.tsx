@@ -1,38 +1,37 @@
-import Link from "next/link";
+import { ArticleIndex, isCategory } from "@/components/articles/article-index";
+import { ReferralPanel } from "@/components/referral/referral-cta";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
 import { POST_META } from "@/content/blog/posts";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Vest Guides — Payouts, Proof and Comparisons",
+  title: "Articles — Vest Updates, Prop Firm Comparisons and Policy Alerts",
   description:
-    "Guides for Vest traders: how to get paid, how to verify a Vest payout, Instant vs evaluation accounts, and how Vest compares with other prop firms.",
+    "VestPayouts articles: Vest updates and plan changes, Vest vs other prop firms on rules and payouts, policy fine print traders might miss, and step-by-step payout guides.",
   path: "/blog",
-  keywords: ["Vest guide", "Vest payout guide", "Vest Capital explained"],
+  keywords: ["Vest articles", "Vest updates", "prop firm comparison", "prop firm payout rules", "Vest guide"],
 });
 
-export default function BlogIndexPage() {
+export default async function BlogIndexPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string | string[] }>;
+}) {
+  const { category } = await searchParams;
+  const active = isCategory(category) ? category : null;
   return (
-    <div className="mx-auto max-w-3xl px-6 pt-8 pb-16 md:px-14 md:pb-24">
-      <Breadcrumbs items={[{ name: "Guides", path: "/blog" }]} />
-      <p className="meta mt-6">§ Writing</p>
-      <h1 className="mt-3 max-w-full text-[clamp(1.75rem,8vw,2.25rem)] leading-[0.96] font-medium tracking-[-0.035em] text-ink md:text-[56px]">Guides</h1>
-      <p className="mt-4 text-lg text-sub">
-        Practical writing about getting paid on Vest. Numbers inside the articles update from the live payout database.
+    <div className="mx-auto max-w-6xl px-6 pt-8 pb-16 md:px-14 md:pb-24">
+      <Breadcrumbs items={[{ name: "Articles", path: "/blog" }]} />
+      <p className="meta mt-6">§ Articles</p>
+      <h1 className="mt-3 max-w-full text-[clamp(1.75rem,8vw,2.25rem)] leading-[0.96] font-medium tracking-[-0.035em] text-ink md:text-[56px]">
+        Articles
+      </h1>
+      <p className="mt-4 max-w-3xl text-lg text-sub">
+        Vest updates, comparisons with other prop firms, and the policy fine print traders might miss. Rules and prices
+        are checked against each firm&apos;s own pages and dated in every article.
       </p>
-      <ul className="mt-10 border border-line">
-        {POST_META.map((p) => (
-          <li key={p.slug} className="border-b border-line last:border-b-0">
-            <Link href={`/blog/${p.slug}`} className="block p-5 hover:bg-paper">
-              <p className="meta">
-                {p.published} · {p.readingMinutes} min read
-              </p>
-              <h2 className="mt-2 text-xl font-medium tracking-[-0.02em] text-ink">{p.title}</h2>
-              <p className="mt-2 text-sub">{p.description}</p>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <ArticleIndex posts={POST_META} active={active} />
+      <ReferralPanel placement="blog" className="mt-14" />
     </div>
   );
 }

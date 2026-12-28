@@ -16,7 +16,7 @@ const STATIC: { path: string; changeFrequency: MetadataRoute.Sitemap[number]["ch
   { path: "/how-vest-payouts-work", changeFrequency: "monthly", priority: 0.8 },
   { path: "/vest-review", changeFrequency: "monthly", priority: 0.8 },
   { path: "/faq", changeFrequency: "monthly", priority: 0.6 },
-  { path: "/blog", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/blog", changeFrequency: "weekly", priority: 0.8 },
   { path: "/methodology", changeFrequency: "monthly", priority: 0.4 },
   { path: "/about", changeFrequency: "yearly", priority: 0.3 },
   { path: "/disclosure", changeFrequency: "yearly", priority: 0.2 },

@@ -15,8 +15,11 @@ const COLUMNS = [
     ],
   },
   {
-    title: "Guides",
+    title: "Articles & guides",
     links: [
+      { href: "/blog", label: "All articles" },
+      { href: "/blog/vest-vs-topstep-vs-apex", label: "Vest vs Topstep vs Apex" },
+      { href: "/blog/prop-firm-payout-fine-print", label: "Prop firm payout fine print" },
       { href: "/how-vest-payouts-work", label: "How Vest payouts work" },
       { href: "/vest-review", label: "Vest review" },
       { href: "/blog/vest-payout-proof", label: "Vest payout proof" },
