@@ -175,7 +175,7 @@ export default async function HomePage() {
             </h2>
             <p className="mt-4 text-[15px] leading-[1.6] text-sub">
               Vest payout proof you can check yourself. Screenshots can be faked. Blockchain transfers can&apos;t. Every
-              Vest payout leaves a public USDC transfer from Vest&apos;s payout contract to the trader&apos;s wallet.
+              Vest payout leaves a public USDC transfer from Vest&apos;s payout wallet to the trader&apos;s wallet.
               VestPayouts indexes those transfers and links each one to its block explorer page.
             </p>
             <ArrowLink href="/blog/vest-payout-proof" className="mt-5">How to verify a Vest payout</ArrowLink>
@@ -183,8 +183,14 @@ export default async function HomePage() {
           <dl className="border border-line">
             {Object.values(CHAINS).map((c) => (
               <div key={c.id} className="border-b border-line px-5 py-4 last:border-b-0">
-                <dt className="meta text-ink">{c.name} payout contract</dt>
+                <dt className="meta text-ink">{c.name} payout wallet</dt>
                 <dd className="mt-2 font-mono text-[14px] break-all text-sub">
+                  <a href={`${c.explorer}/address/${c.payoutWallet}`} target="_blank" rel="noopener nofollow" className="hover:text-ink">
+                    {c.payoutWallet}
+                  </a>
+                </dd>
+                <dd className="mt-2 font-mono text-[12px] break-all text-sub">
+                  Before Dec 23, 2026:{" "}
                   <a href={`${c.explorer}/address/${c.payoutContract}`} target="_blank" rel="noopener nofollow" className="hover:text-ink">
                     {c.payoutContract}
                   </a>

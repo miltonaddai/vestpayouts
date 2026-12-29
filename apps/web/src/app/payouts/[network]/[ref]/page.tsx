@@ -143,12 +143,18 @@ export default async function PayoutPage({ params }: { params: Promise<{ network
                   {main.txHash} <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
                 </a>
               </dd>
-              <dt className="text-muted-foreground">Sent from</dt>
-              <dd className="font-mono break-all">
-                <a href={addressUrl(main.chain, CHAINS[main.chain].payoutContract)} target="_blank" rel="noopener nofollow" className="text-ink hover:text-ink">
-                  Vest payout contract · {CHAINS[main.chain].payoutContract}
-                </a>
-              </dd>
+              {/* Older payouts all came from the original contract. Newer ones can come
+                  from either address, so the transaction page shows which. */}
+              {main.block != null && main.block < CHAINS[main.chain].payoutWalletFromBlock && (
+                <>
+                  <dt className="text-muted-foreground">Sent from</dt>
+                  <dd className="font-mono break-all">
+                    <a href={addressUrl(main.chain, CHAINS[main.chain].payoutContract)} target="_blank" rel="noopener nofollow" className="text-ink hover:text-ink">
+                      Vest payout contract · {CHAINS[main.chain].payoutContract}
+                    </a>
+                  </dd>
+                </>
+              )}
             </>
           )}
           {main.block && (

@@ -25,6 +25,7 @@ async function ingest() {
     method: argValue(rest, "--method"),
     maxRequests: num(argValue(rest, "--max-requests")),
     saveCursor: hasFlag(rest, "--save-cursor") ? true : undefined,
+    payoutWalletsBackfill: hasFlag(rest, "--payout-wallets-backfill"),
   });
   process.exit(ok ? 0 : 1);
 }

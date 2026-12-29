@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { InlineCta } from "@/components/content/inline-cta";
 import { LiveStatsCallout } from "@/components/content/live-stats-callout";
-import { CHAINS, VEST_PAYOUT_RELAYER } from "@/lib/payouts/chains";
+import { CHAINS, VEST_PAYOUT_RELAYER, VEST_PAYOUT_WALLET_SENDER } from "@/lib/payouts/chains";
 
 export default function VestPayoutProof() {
   return (
@@ -16,7 +16,7 @@ export default function VestPayoutProof() {
 
       <h2>Where Vest payouts come from</h2>
       <p>
-        When a Vest withdrawal is processed, a USDC transfer is sent from one of Vest&apos;s payout contracts to the
+        When a Vest withdrawal is processed, a USDC transfer is sent from one of Vest&apos;s payout addresses to the
         trader&apos;s wallet. These are the addresses we track:
       </p>
       <div className="prose-table">
@@ -24,13 +24,19 @@ export default function VestPayoutProof() {
           <thead>
             <tr>
               <th>Chain</th>
-              <th>Payout contract</th>
+              <th>Payout wallet (since Dec 23, 2026)</th>
+              <th>Original payout contract</th>
             </tr>
           </thead>
           <tbody>
             {Object.values(CHAINS).map((c) => (
               <tr key={c.id}>
                 <td>{c.name}</td>
+                <td>
+                  <a href={`${c.explorer}/address/${c.payoutWallet}`} target="_blank" rel="noopener nofollow">
+                    <code>{c.payoutWallet}</code>
+                  </a>
+                </td>
                 <td>
                   <a href={`${c.explorer}/address/${c.payoutContract}`} target="_blank" rel="noopener nofollow">
                     <code>{c.payoutContract}</code>
@@ -42,9 +48,10 @@ export default function VestPayoutProof() {
         </table>
       </div>
       <p>
-        The transactions are submitted by the same operator address on both chains (
-        <code>{VEST_PAYOUT_RELAYER}</code>). Each payout also emits an event recording the recipient, the token, the
-        amount, and the moment the withdrawal was requested inside Vest. That&apos;s how we can measure processing time.
+        Payout wallet transactions are submitted by the same operator address on both chains (
+        <code>{VEST_PAYOUT_WALLET_SENDER}</code>). Before December 23, 2026, payouts came from the original contracts,
+        submitted by <code>{VEST_PAYOUT_RELAYER}</code>. Those also emit an event recording the moment the withdrawal was
+        requested inside Vest, which is how we measure processing time for older payouts.
       </p>
 
       <h2>How to verify a Vest payout in 60 seconds</h2>

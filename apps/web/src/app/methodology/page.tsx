@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/seo/breadcrumbs";
-import { CHAINS, PAYOUT_EVENT_TOPIC, VEST_PAYOUT_RELAYER } from "@/lib/payouts/chains";
+import { CHAINS, PAYOUT_EVENT_TOPIC, VEST_PAYOUT_RELAYER, VEST_PAYOUT_WALLET_SENDER } from "@/lib/payouts/chains";
 import { getCoverage } from "@/lib/payouts/repository";
 import { pageMetadata } from "@/lib/seo";
 import { formatDate } from "@/lib/format";
@@ -27,14 +27,23 @@ export default async function MethodologyPage() {
         </p>
         <h2>Where the data comes from</h2>
         <p>
-          Vest withdrawals are submitted by <code>{VEST_PAYOUT_RELAYER}</code> to a payout contract on each chain. Every payout emits one event (topic <code>{PAYOUT_EVENT_TOPIC.slice(0, 10)}…</code>) carrying the recipient, the token, the amount, and the time the withdrawal was requested inside Vest. We keep the event only when the token is native USDC.
+          Since December 23, 2026, Vest sends payouts from a dedicated payout wallet on each chain, submitted by{" "}
+          <code>{VEST_PAYOUT_WALLET_SENDER}</code> (see Vest&apos;s{" "}
+          <a href="https://docs.vestmarkets.com/platform/exchange-notices" target="_blank" rel="noopener nofollow">
+            exchange notices
+          </a>
+          ). We count each USDC transfer from that wallet to a trader&apos;s wallet. Payouts the wallet sends back into a Vest account are not counted, because no USDC leaves Vest.
+        </p>
+        <p>
+          Before that, every withdrawal came from Vest&apos;s original payout contract, submitted by <code>{VEST_PAYOUT_RELAYER}</code>. Each one emits an event (topic <code>{PAYOUT_EVENT_TOPIC.slice(0, 10)}…</code>) carrying the recipient, the token, the amount, and the time the withdrawal was requested inside Vest. We keep the event only when the token is native USDC. The contract still sends Trading Balance withdrawals.
         </p>
         <div className="prose-table">
           <table>
             <thead>
               <tr>
                 <th>Chain</th>
-                <th>Payout contract</th>
+                <th>Payout wallet</th>
+                <th>Original payout contract</th>
                 <th>USDC</th>
               </tr>
             </thead>
@@ -42,6 +51,11 @@ export default async function MethodologyPage() {
               {Object.values(CHAINS).map((c) => (
                 <tr key={c.id}>
                   <td>{c.name}</td>
+                  <td>
+                    <a href={`${c.explorer}/address/${c.payoutWallet}`} target="_blank" rel="noopener nofollow">
+                      <code>{c.payoutWallet}</code>
+                    </a>
+                  </td>
                   <td>
                     <a href={`${c.explorer}/address/${c.payoutContract}`} target="_blank" rel="noopener nofollow">
                       <code>{c.payoutContract}</code>

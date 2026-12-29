@@ -1,6 +1,11 @@
 /**
  * Pulls Vest USDC withdrawals from Base and Arbitrum.
  *
+ * Two sources per chain, scanned over the same block range and sharing one
+ * cursor: the original withdrawal contract (payoutContract) and, since
+ * Dec 23 2026, the payout wallet (payoutWallet) that sends Payout Balance
+ * withdrawals. USDC sent to Vest's own addresses is skipped.
+ *
  * Default on Alchemy: alchemy_getAssetTransfers (120 CU/page, up to 1000
  * transfers with block timestamps). Free-tier eth_getLogs is limited to a
  * 10-block range on Base and Arbitrum, so a getLogs backfill would burn tens
@@ -17,6 +22,7 @@
  *   yarn ingest -- --max-blocks 4000
  *   yarn ingest -- --method logs
  *   yarn ingest -- --max-requests 300
+ *   yarn ingest -- --payout-wallets-backfill   one-time: load the payout wallets' history up to the cursor
  *
  * Env: ALCHEMY_API_KEY (preferred), or BASE_RPC_URL / ARBITRUM_RPC_URL.
  *      INGEST_METHOD=transfers|logs
@@ -24,7 +30,13 @@
  *      INGEST_STORE=local|supabase
  *      INGEST_CRON every 12 minutes (recommended cadence; leave empty so yarn dev does not scan)
  */
-import { CHAINS, CHAIN_IDS, PAYOUT_EVENT_TOPIC, type ChainConfig, type ChainId, type PayoutInsert } from "@vestpayouts/shared";
+import {
+  CHAINS,
+  CHAIN_IDS,
+  PAYOUT_EVENT_TOPIC,
+  PAYOUT_WALLET_EVENT_TOPIC,
+  vestAddresses,
+  type ChainConfig, type ChainId, type PayoutInsert } from "@vestpayouts/shared";
 import {
   ingestMaxRequests,
   isAlchemyRpc,
@@ -55,9 +67,12 @@ export interface IngestOpts {
   method?: string;
   maxRequests?: number;
   saveCursor?: boolean;
+  /** Load the payout wallets' history from payoutWalletFromBlock up to the saved cursor, then stop. */
+  payoutWalletsBackfill?: boolean;
 }
 
 interface RpcLog {
+  address?: string;
   topics: string[];
   data: string;
   blockNumber: string;
@@ -135,7 +150,11 @@ const word = (data: string, i: number) => data.slice(2 + i * 64, 2 + (i + 1) * 6
  *   data      [requestedAt (unix ms), token, amount (token decimals)]
  */
 function decode(chain: ChainConfig, log: RpcLog) {
-  if (log.removed || log.topics[0] !== PAYOUT_EVENT_TOPIC || log.topics.length < 3) return null;
+  if (log.removed) return null;
+  const from = log.address?.toLowerCase();
+  if (log.topics[0] === PAYOUT_WALLET_EVENT_TOPIC && (!from || from === chain.payoutWallet)) return decodeWalletPayout(chain, log);
+  if (from && from !== chain.payoutContract) return null;
+  if (log.topics[0] !== PAYOUT_EVENT_TOPIC || log.topics.length < 3) return null;
   const token = `0x${word(log.data, 1).slice(-40)}`.toLowerCase();
   if (token !== chain.usdc) return null;
   return {
@@ -145,6 +164,28 @@ function decode(chain: ChainConfig, log: RpcLog) {
     requestedAtMs: parseInt(word(log.data, 0), 16),
     wallet: `0x${log.topics[2].slice(-40)}`.toLowerCase(),
     micros: BigInt(`0x${word(log.data, 2)}`),
+  };
+}
+
+/**
+ * Event layout (payout wallet, topic0 = PAYOUT_WALLET_EVENT_TOPIC):
+ *   topics[1] payout id, topics[2] Vest-side account, topics[3] recipient wallet
+ *   data      [amount (USDC, 6 decimals), reference]
+ * The wallet only pays USDC: each event sits next to a USDC transfer of the same amount.
+ */
+export function decodeWalletPayout(chain: ChainConfig, log: RpcLog) {
+  if (log.removed || log.topics[0] !== PAYOUT_WALLET_EVENT_TOPIC || log.topics.length < 4) return null;
+  const wallet = `0x${log.topics[3].slice(-40)}`.toLowerCase();
+  if (vestAddresses(chain).includes(wallet)) return null;
+  const micros = BigInt(`0x${word(log.data, 0)}`);
+  if (micros <= 0n) return null;
+  return {
+    tx: log.transactionHash.toLowerCase(),
+    logIndex: parseInt(log.logIndex, 16),
+    block: parseInt(log.blockNumber, 16),
+    requestedAtMs: 0,
+    wallet,
+    micros,
   };
 }
 
@@ -182,9 +223,11 @@ function parseLogIndex(uniqueId: string | undefined): number {
   return match[1].toLowerCase().startsWith("0x") ? parseInt(match[1], 16) : Number(match[1]);
 }
 
-function transferToRow(chain: ChainConfig, transfer: AssetTransfer): PayoutInsert | null {
+export function transferToRow(chain: ChainConfig, transfer: AssetTransfer): PayoutInsert | null {
   const to = (transfer.to || "").toLowerCase();
   if (!/^0x[0-9a-f]{40}$/.test(to)) return null;
+  // A payout redeposited into Vest goes to Vest's own contract: not a payout to a trader.
+  if (vestAddresses(chain).includes(to)) return null;
   const token = (transfer.rawContract?.address || "").toLowerCase();
   if (token && token !== chain.usdc) return null;
   const raw = transfer.rawContract?.value;
@@ -256,6 +299,7 @@ export function printCuEstimates(maxRequests: number, sinceIso = DEFAULT_SINCE) 
 async function ingestViaTransfers(
   rpc: Rpc,
   chain: ChainConfig,
+  fromAddress: string,
   fromBlock: number,
   toBlock: number,
   store: PayoutStore,
@@ -269,7 +313,7 @@ async function ingestViaTransfers(
     const params: Record<string, unknown> = {
       fromBlock: hex(fromBlock),
       toBlock: hex(toBlock),
-      fromAddress: chain.payoutContract,
+      fromAddress,
       category: ["erc20"],
       contractAddresses: [chain.usdc],
       excludeZeroValue: true,
@@ -295,7 +339,7 @@ async function ingestViaTransfers(
     pageKey = result.pageKey || undefined;
     lastConsumed = pageKey && maxBlock > 0 ? maxBlock - 1 : toBlock;
     await onProgress(lastConsumed);
-    console.log(`[${chain.id}] transfers page ${pages}: +${rows.length} row(s) (running ${inserted}${skipped ? `, skipped ${skipped}` : ""})`);
+    console.log(`[${chain.id}] ${fromAddress === chain.payoutWallet ? "payout wallet" : "contract"} transfers page ${pages}: +${rows.length} row(s) (running ${inserted}${skipped ? `, skipped ${skipped}` : ""})`);
   } while (pageKey);
   return { inserted, lastBlock: lastConsumed };
 }
@@ -366,7 +410,12 @@ async function ingestChain(
     }
   };
 
-  const scanLogs = async (from: number, to: number, onProgress: (upTo: number) => Promise<void>) => {
+  const scanLogs = async (
+    from: number,
+    to: number,
+    onProgress: (upTo: number) => Promise<void>,
+    sources: string[] = [chain.payoutContract, chain.payoutWallet],
+  ) => {
     if (to < from) return;
     const total = to - from + 1;
     console.log(`[${id}] scanning logs ${from} → ${to} (${total.toLocaleString()} blocks)`);
@@ -379,7 +428,12 @@ async function ingestChain(
       let logs: RpcLog[];
       try {
         logs = await rpc.call<RpcLog[]>("eth_getLogs", [
-          { fromBlock: hex(cursor), toBlock: hex(end), address: chain.payoutContract, topics: [PAYOUT_EVENT_TOPIC] },
+          {
+            fromBlock: hex(cursor),
+            toBlock: hex(end),
+            address: sources,
+            topics: [[PAYOUT_EVENT_TOPIC, PAYOUT_WALLET_EVENT_TOPIC]],
+          },
         ]);
       } catch (err) {
         if (err instanceof RangeTooLargeError && chunk > 1) {
@@ -407,9 +461,33 @@ async function ingestChain(
   };
 
   try {
+    if (opts.payoutWalletsBackfill) {
+      // History before the wallet joined the regular scan. Ends at the cursor, which
+      // the regular scan already covers from here on; the cursor is left untouched.
+      if (!state) throw new Error(`[${id}] no saved cursor; run a normal ingest first`);
+      const from = chain.payoutWalletFromBlock;
+      const to = Number(state.last_block);
+      console.log(`[${id}] payout wallet backfill ${from} → ${to}`);
+      if (to >= from) {
+        if (method === "transfers") {
+          inserted += (await ingestViaTransfers(rpc, chain, chain.payoutWallet, from, to, store, async () => {})).inserted;
+        } else {
+          const before = inserted;
+          await scanLogs(from, to, async () => {}, [chain.payoutWallet]);
+          console.log(`[${id}] payout wallet backfill wrote ${inserted - before} rows`);
+        }
+      }
+      return inserted;
+    }
     if (method === "transfers") {
       if (fromBlock <= tip) {
-        const result = await ingestViaTransfers(rpc, chain, fromBlock, tip, store, persist);
+        // The payout wallet first, without moving the cursor; then the contract, which
+        // saves progress as it goes. A rerun rescans the wallet, and duplicates are ignored.
+        const walletFrom = Math.max(fromBlock, chain.payoutWalletFromBlock);
+        if (walletFrom <= tip) {
+          inserted += (await ingestViaTransfers(rpc, chain, chain.payoutWallet, walletFrom, tip, store, async () => {})).inserted;
+        }
+        const result = await ingestViaTransfers(rpc, chain, chain.payoutContract, fromBlock, tip, store, persist);
         inserted += result.inserted;
         lastBlock = result.lastBlock;
       }
