@@ -29,6 +29,7 @@
  *      INGEST_MAX_REQUESTS=300
  *      INGEST_STORE=local|supabase
  *      INGEST_CRON every 12 minutes (recommended cadence; leave empty so yarn dev does not scan)
+ *      STATS_REFRESH_MINUTES=30 (least time between stats rebuilds; the rebuild is the heavy part)
  */
 import {
   CHAINS,
@@ -55,9 +56,17 @@ const FLUSH_EVERY_CHUNKS = 20;
 const MONTHLY_FREE_CU = 30_000_000;
 const GETLOGS_CHUNK_ALCHEMY = 10;
 const TRANSFERS_PAGE = "0x3e8"; // 1000
-/** Rebuild stats at least this often even with no new payouts, so rolling
- *  windows (24h, 7d, 30d) keep sliding forward during quiet periods. */
-const MAX_STATS_AGE_MS = 10 * 60 * 1000;
+/**
+ * Least time between stats rebuilds after an ingest. The rebuild copies every
+ * payout and rewrites the summary, daily and leaderboard tables, so running it
+ * after every run used up Supabase's disk IO budget. New payouts are saved at
+ * once either way; totals and leaderboards catch up at the next rebuild. A
+ * rebuild also happens without new payouts, so the 24h/7d/30d windows keep moving.
+ */
+export function statsRefreshIntervalMs() {
+  const minutes = Number(process.env.STATS_REFRESH_MINUTES);
+  return (Number.isFinite(minutes) && minutes >= 0 ? minutes : 30) * 60 * 1000;
+}
 let lastStatsRefreshAt = 0;
 
 export interface IngestOpts {
@@ -554,14 +563,17 @@ export async function runIngest(opts: IngestOpts = {}) {
   }
   console.log(`ingest finish ${meter.summary()} rows=${inserted}`);
 
-  // Rebuilding stats and expiring the site cache is the expensive part of a run.
-  // Skip both when nothing new arrived, unless the stats are getting old.
+  // Rebuilding stats and expiring the site cache is the expensive part of a run,
+  // so it happens at most once per STATS_REFRESH_MINUTES.
   const statsAge = Date.now() - lastStatsRefreshAt;
-  if (inserted > 0 || statsAge >= MAX_STATS_AGE_MS) {
+  if (statsAge >= statsRefreshIntervalMs()) {
     if (await refreshPayoutStats()) lastStatsRefreshAt = Date.now();
     await triggerRevalidate();
   } else {
-    console.log(`no new payouts; stats refreshed ${Math.round(statsAge / 1000)}s ago, skipping refresh and revalidate`);
+    console.log(
+      `stats rebuilt ${Math.round(statsAge / 60_000)} min ago; next rebuild in ` +
+        `${Math.ceil((statsRefreshIntervalMs() - statsAge) / 60_000)} min (${inserted} new payout(s) saved)`,
+    );
   }
   return !failed;
 }

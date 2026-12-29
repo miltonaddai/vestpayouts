@@ -80,7 +80,7 @@ CLI 3's `supabase status` does not print API keys. The local demo JWTs in the en
 
 Website (`apps/web/.env.example`): `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (legacy fallback: `NEXT_PUBLIC_SUPABASE_ANON_KEY`), `BACKEND_URL`, `CLICK_LOG_SECRET`, `REVALIDATE_SECRET`, the referral vars, contact email.
 
-API (`apps/api/.env.example`): `PORT`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (legacy fallback: `SUPABASE_SERVICE_ROLE_KEY`), `ADMIN_PASSWORD`, `CLICK_LOG_SECRET`, `REVALIDATE_URL`, `REVALIDATE_SECRET`, `INGEST_CRON`, `CRON_SECRET`, `REFERRAL_WEBHOOK_URL`, `ALCHEMY_API_KEY`, `BASE_RPC_URL`, `ARBITRUM_RPC_URL`, `INGEST_METHOD`, `INGEST_MAX_REQUESTS`, `INGEST_STORE`. Never put `ALCHEMY_API_KEY` or `SUPABASE_SECRET_KEY` on the website or prefix them with `NEXT_PUBLIC_`.
+API (`apps/api/.env.example`): `PORT`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (legacy fallback: `SUPABASE_SERVICE_ROLE_KEY`), `ADMIN_PASSWORD`, `CLICK_LOG_SECRET`, `REVALIDATE_URL`, `REVALIDATE_SECRET`, `INGEST_CRON`, `STATS_REFRESH_MINUTES` (default 30: least time between stats rebuilds, which are the heavy database work), `CRON_SECRET`, `REFERRAL_WEBHOOK_URL`, `ALCHEMY_API_KEY`, `BASE_RPC_URL`, `ARBITRUM_RPC_URL`, `INGEST_METHOD`, `INGEST_MAX_REQUESTS`, `INGEST_STORE`. Never put `ALCHEMY_API_KEY` or `SUPABASE_SECRET_KEY` on the website or prefix them with `NEXT_PUBLIC_`.
 
 `NEXT_PUBLIC_SITE_URL` defaults to `https://vestpayouts.com` when unset. No trailing slash.
 
