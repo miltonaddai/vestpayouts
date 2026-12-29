@@ -32,6 +32,28 @@ export interface PostMeta {
 
 export const POST_META: PostMeta[] = [
   {
+    slug: "december-2026-prop-firm-payout-rule-changes",
+    title: "December 2026 Prop Firm Payout Rule Changes: Topstep, FTMO, FundedNext and Tradeify",
+    description:
+      "The payout changes prop firms made in December 2026: Topstep's Final Payout option and returned-payout fee, FTMO Futures' funded consistency rule, FundedNext's per-method payout limits, Tradeify's Growth Gauntlet and Vest's new Payout Balance.",
+    published: "2026-12-29",
+    updated: "2026-12-29",
+    keywords: ["prop firm rule changes", "Topstep Call Up Final Payout", "FTMO Futures consistency rule", "FundedNext Futures withdrawal limits", "Tradeify Growth Gauntlet"],
+    readingMinutes: 7,
+    category: "policy",
+    cover: "fineprint",
+    toc: [
+      { id: "what-changed-in-december", label: "What changed in December" },
+      { id: "topstep-final-payouts-and-a-returned-payout-fee", label: "Topstep: Final Payouts and a returned-payout fee" },
+      { id: "ftmo-futures-consistency-now-gates-payouts", label: "FTMO Futures: consistency now gates payouts" },
+      { id: "fundednext-futures-payout-limits-by-method", label: "FundedNext Futures: payout limits by method" },
+      { id: "tradeify-the-growth-gauntlet-replaces-growth", label: "Tradeify: the Growth Gauntlet replaces Growth" },
+      { id: "vest-payouts-now-go-to-a-separate-balance", label: "Vest: payouts now go to a separate balance" },
+      { id: "better-or-worse-for-traders", label: "Better or worse for traders?" },
+      { id: "what-to-check-before-your-next-payout", label: "What to check before your next payout" },
+    ],
+  },
+  {
     slug: "vest-payout-rules-plans-and-live-verification",
     title: "Vest Payout Rules, Plans and Live Verification Explained (December 2026)",
     description:
