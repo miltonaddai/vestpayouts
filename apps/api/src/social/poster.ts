@@ -110,12 +110,12 @@ export function bigText(p: BigPayout, cfg: Pick<Config, "linkBig" | "site">) {
       ? [
           `🏆 New record: ${usd0.format(p.amount)} Vest payout`,
           "",
-          `${who} was just paid ${usd2.format(p.amount)} USDC on ${chainName(p.chain)}. That's the largest @vestexchange payout ever recorded.`,
+          `${who} was just paid ${usd2.format(p.amount)} USDC on ${chainName(p.chain)}. That's the largest @vest payout ever recorded.`,
         ]
       : [
           `🚨 ${usd0.format(p.amount)} Vest payout`,
           "",
-          `${who} was just paid ${usd2.format(p.amount)} USDC on ${chainName(p.chain)}${p.rank <= 100 ? `, the ${ordinal(p.rank)} largest @vestexchange payout on record` : ""}.`,
+          `${who} was just paid ${usd2.format(p.amount)} USDC on ${chainName(p.chain)}${p.rank <= 100 ? `, the ${ordinal(p.rank)} largest @vest payout on record` : ""}.`,
         ];
   const tier = heatTier(p.amount);
   if (tier) lines.push("", `🔥 Heat ${String(tier).padStart(2, "0")}/10 · ${TIER_LABELS[tier - 1]}`);

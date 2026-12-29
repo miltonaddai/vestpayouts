@@ -45,7 +45,7 @@ test("big payout post: normal format", () => {
     [
       "🚨 $23,451 Vest payout",
       "",
-      "0x1a2b…9f3e was just paid $23,450.87 USDC on Arbitrum One, the 14th largest @vestexchange payout on record.",
+      "0x1a2b…9f3e was just paid $23,450.87 USDC on Arbitrum One, the 14th largest @vest payout on record.",
       "",
       "🔥 Heat 03/10 · Flame: someone open a window",
       "",
@@ -57,7 +57,7 @@ test("big payout post: normal format", () => {
 test("big payout post: new record format", () => {
   const text = bigText(payout({ amount: 182_000, chain: "base", name: "TraderName", rank: 1 }), { linkBig: true, site });
   assert.match(text, /^🏆 New record: \$182,000 Vest payout\n/);
-  assert.match(text, /TraderName was just paid \$182,000\.00 USDC on Base\. That's the largest @vestexchange payout ever recorded\./);
+  assert.match(text, /TraderName was just paid \$182,000\.00 USDC on Base\. That's the largest @vest payout ever recorded\./);
   assert.match(text, /🔥 Heat 09\/10/);
 });
 
