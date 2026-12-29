@@ -33,7 +33,7 @@ export function CopyCode({ code, className }: { code: string; className?: string
       <button
         type="button"
         onClick={copy}
-        aria-label={copied ? "Referral code copied" : `Copy referral code ${code}`}
+        aria-label={copied ? "Code copied" : `Copy code ${code}`}
         title={copied ? "Copied" : "Copy code"}
         className={cn(
           "inline-flex size-6 items-center justify-center text-sub transition-colors hover:text-ink focus-visible:text-ink",

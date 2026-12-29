@@ -36,8 +36,7 @@ export function ReferralCodeHint({ className }: { className?: string }) {
   if (!REFERRAL_CODE) return null;
   return (
     <p className={cn("text-sm text-sub", className)}>
-      Use referral code{" "}
-      <CopyCode code={REFERRAL_CODE} /> at signup.
+      Use our code <CopyCode code={REFERRAL_CODE} /> for the current best discount.
     </p>
   );
 }
