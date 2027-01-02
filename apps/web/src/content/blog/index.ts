@@ -7,6 +7,7 @@ import RulesPlansVerification from "./vest-payout-rules-plans-and-live-verificat
 import VsTopstepApex from "./vest-vs-topstep-vs-apex";
 import FinePrint from "./prop-firm-payout-fine-print";
 import December2026PayoutChanges from "./december-2026-prop-firm-payout-rule-changes";
+import January2027Competition from "./vest-january-2027-trading-competition";
 import { getPostMeta, POST_META, type PostMeta } from "./posts";
 
 export type { PostMeta, ArticleCategory, TocItem } from "./posts";
@@ -21,6 +22,7 @@ export { POST_META as BLOG_POSTS, getPostMeta, CATEGORIES, categoryLabel } from 
  * The index, article page, OG image and sitemap pick it up automatically.
  */
 const CONTENT: Record<string, ComponentType> = {
+  "vest-january-2027-trading-competition": January2027Competition,
   "december-2026-prop-firm-payout-rule-changes": December2026PayoutChanges,
   "vest-payout-rules-plans-and-live-verification": RulesPlansVerification,
   "vest-vs-topstep-vs-apex": VsTopstepApex,

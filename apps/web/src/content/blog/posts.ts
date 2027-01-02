@@ -32,6 +32,26 @@ export interface PostMeta {
 
 export const POST_META: PostMeta[] = [
   {
+    slug: "vest-january-2027-trading-competition",
+    title: "Vest January 2027 Trading Competition: $100,000 in Prizes, Two Leaderboards and the Fine Print",
+    description:
+      "Vest's January 2027 trading competition explained: $100,000 in USDC prizes, new dollar and percent PnL leaderboards, bonus draws by account size, the $10,000 minimum, and what changed from December.",
+    published: "2027-01-02",
+    updated: "2027-01-02",
+    keywords: ["Vest trading competition", "Vest January 2027 competition", "Vest competition rules", "prop firm trading competition", "Vest prizes"],
+    readingMinutes: 6,
+    category: "updates",
+    cover: "updates",
+    toc: [
+      { id: "how-the-january-competition-works", label: "How the January competition works" },
+      { id: "what-changed-from-december", label: "What changed from December" },
+      { id: "the-two-leaderboards-dollar-pnl-and-percent-pnl", label: "The two leaderboards: dollar PnL and percent PnL" },
+      { id: "bonus-draws-by-account-size", label: "Bonus draws by account size" },
+      { id: "fine-print-traders-might-miss", label: "Fine print traders might miss" },
+      { id: "how-prizes-are-paid", label: "How prizes are paid" },
+    ],
+  },
+  {
     slug: "december-2026-prop-firm-payout-rule-changes",
     title: "December 2026 Prop Firm Payout Rule Changes: Topstep, FTMO, FundedNext and Tradeify",
     description:
